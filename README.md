@@ -4,6 +4,8 @@
 
 This repository explores the vision, architecture, and early prototypes for a decentralized, resilient infrastructure that treats human settlements, living systems, and computation as nodes on the same continuous mesh—modeled on the underground fungal networks that already connect forests.
 
+The software in this repository is an **abstract, deterministic-by-seed simulation** of selected network ideas. It does not control hardware, model real fungal physiology, or provide wet-lab instructions. The “mycelial” terminology describes network behavior, not an assertion that biological systems can safely or reliably provide infrastructure.
+
 ## Vision
 
 In nature, mycelium is a living, self-repairing, peer-to-peer substrate. It moves nutrients, chemical signals, and warnings between trees with extreme efficiency and redundancy. The “servers” *are* the network.
@@ -18,34 +20,85 @@ A human mycelial network applies the same principles:
 
 This is Industry 5.0 thinking: infrastructure that stops fighting biology and starts behaving like it. It prioritizes rural resilience, long-term archival, living-system sensing, and energy that scales with actual demand.
 
-## Current State of the Science (2025–2026)
+## Research context
 
-- Shiitake and other fungi can be grown into organic memristors that switch at ~5.85 kHz with ~90% accuracy and retain state after dehydration (Ohio State / PLOS One).
-- Mycelium networks exhibit small-world properties suitable for reservoir computing; morphologically tunable PEDOT:PSS-infused mycelium chips have demonstrated nonlinear temporal processing (NARMA-10) at extremely low cost and with agricultural scalability.
-- Earlier work (Adamatzky et al.) showed fungal electrical spiking can implement logic and distant information transfer.
-- DNA storage, synthetic biofilms, and hybrid bio-electronic systems continue to advance in parallel.
+The README’s original research bullets are hypotheses and literature leads, not verified product capabilities or design requirements. Before using a scientific result to guide an implementation, record its primary source, methods, replication status, and limitations in [the research notes](docs/research-notes.md). No biological material or wet-lab work is required by this project.
 
-None of these replace data centers tomorrow. They are promising co-located layers for resilience, sensing, and low-power continuous computation.
-
-## Repository Structure
+## Repository structure
 
 ```
-docs/          Architecture notes, research summaries, civic pilot concepts
-src/           Early simulations and models
-examples/      Usage sketches and interface ideas
+src/mycelial_network/         Python package, simulator, CLI, desktop app
+examples/                     Scripts and versioned example scenarios
+docs/                         Architecture, format, Linux, research, and safety
+tests/                        Standard-library unit and integration tests
+.github/workflows/            Linux/Python continuous integration
 ```
 
-## Next Steps
+## Quick start
 
-- [ ] Simulation of hyphal growth and signal propagation
-- [ ] Mapping of local node / edge / consensus layers
-- [ ] Civic pilot concept (e.g., community sensor mesh in a rural town)
-- [ ] Ethical and consent framework
-- [ ] Open hardware / wet-lab protocols (where safe and legal)
+Requires Python 3.10 or newer. Runtime dependencies: none. On any Linux
+distribution with a supported Python, install in a virtual environment:
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install .
+mycelial-network --help
+mycelial-network demo
+```
+
+The CLI works in headless environments. To open the desktop interface, install
+your distro's optional Tkinter package and run:
+
+```sh
+mycelial-network desktop
+# or
+mycelial-network-desktop
+```
+
+Run a scenario, validate it without execution, or write a JSON report:
+
+```sh
+mycelial-network validate examples/scenarios/rural-weather.json
+mycelial-network run examples/scenarios/rural-weather.json --output report.json
+```
+
+The simulator supports opt-in nodes, proximity-limited edges, resource-limited
+growth, attenuating signals, local voting, and deterministic JSON reports. For
+installation details see [Linux compatibility](docs/installation.md), [scenario
+format](docs/scenario-format.md), and the [architecture overview](docs/architecture.md).
+The package can also be run from a source checkout with
+`PYTHONPATH=src python3 -m mycelial_network`.
+
+The project is distro-agnostic, not distro-independent of Python: older Linux
+releases without Python 3.10+ need a separate supported Python installation.
+CI checks Python 3.10–3.15 on Ubuntu and smoke-tests Ubuntu, Debian, Fedora,
+and Alpine; it cannot claim to have tested every distribution release.
+
+## Scope and safety
+
+This is a research and civic-design prototype, not a production network or a biological-computing toolkit. Simulated consent is a software flag and does not replace meaningful human consent, privacy review, accessibility work, or legal authorization. Do not connect this prototype to real sensors, actuators, personal data, or biological systems without a separate threat model, safety review, and explicit authorization.
+
+## Roadmap
+
+- [x] Abstract simulation of network growth and signal propagation
+- [x] Document node, edge, and bounded local-voting layers
+- [x] Non-deployable civic sensor-mesh scenario
+- [x] Initial consent, privacy, and safety principles
+- [x] Installable CLI, versioned JSON input, and machine-readable reports
+- [x] Distro-agnostic Linux package with no runtime dependencies
+- [ ] Validate research claims against primary sources and record limitations
+- [ ] Review the civic pilot concept with affected community members
+
+## Development
+
+Run the standard-library tests and compile check with `make check`. Contribution
+guidance is in [CONTRIBUTING.md](CONTRIBUTING.md); security scope and reporting
+are described in [SECURITY.md](SECURITY.md).
 
 ## License
 
-MIT — see LICENSE.
+GNU GPL-3.0-or-later — see [LICENSE](LICENSE) and [NOTICE](NOTICE).
 
 ## Contributing
 

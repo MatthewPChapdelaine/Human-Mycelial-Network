@@ -1,0 +1,107 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  desktop-smoke:
+    name: Tk desktop workflow
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install virtual display and Tk
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends python3-tk xvfb xauth
+      - name: Open, run, and save a scenario through the desktop UI
+        env:
+          PYTHONPATH: src
+        run: |
+          xvfb-run -a /usr/bin/python3 - <<'PY'
+          import json
+          import tempfile
+          from pathlib import Path
+          import tkinter as tk
+          from tkinter import filedialog, messagebox, ttk
+
+          from mycelial_network.desktop import DesktopApplication
+
+          root = tk.Tk()
+          app = DesktopApplication(root, tk, ttk, filedialog, messagebox)
+          scenario = Path("examples/scenarios/rural-weather.json").resolve()
+          filedialog.askopenfilename = lambda **kwargs: str(scenario)
+          app.open_scenario()
+          app.validate_selected()
+          app.run_selected()
+          assert app.last_report["network"]["node_count"] == 6
+
+          with tempfile.TemporaryDirectory() as directory:
+              report_path = Path(directory) / "report.json"
+              filedialog.asksaveasfilename = lambda **kwargs: str(report_path)
+              app.save_report()
+              assert json.loads(report_path.read_text())["schema_version"] == 1
+
+          app.run_demo()
+          root.update_idletasks()
+          root.destroy()
+          PY
+
+  distro-smoke:
+    name: ${{ matrix.distro }} smoke test
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - distro: Ubuntu 24.04
+            image: ubuntu:24.04
+            install_python: apt-get update && apt-get install -y python3
+          - distro: Debian stable
+            image: debian:stable-slim
+            install_python: apt-get update && apt-get install -y python3
+          - distro: Fedora
+            image: fedora:latest
+            install_python: dnf install -y python3
+          - distro: Alpine
+            image: alpine:latest
+            install_python: apk add --no-cache python3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run source tests in ${{ matrix.distro }}
+        env:
+          IMAGE: ${{ matrix.image }}
+          INSTALL_PYTHON: ${{ matrix.install_python }}
+        run: |
+          docker run --rm \
+            -e PYTHONPATH=src \
+            -e PYTHONDONTWRITEBYTECODE=1 \
+            -v "$GITHUB_WORKSPACE:/workspace:ro" \
+            -w /workspace \
+            "$IMAGE" sh -ec "$INSTALL_PYTHON; python3 -m unittest discover -s tests -v; python3 -m mycelial_network validate examples/scenarios/rural-weather.json"
+
+  test:
+    name: Python ${{ matrix.python-version }} on Linux
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13", "3.14", "3.15"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install package
+        run: python -m pip install .
+      - name: Run tests
+        run: python -m unittest discover -s tests -v
+      - name: Verify installed CLI
+        run: |
+          mycelial-network --version
+          mycelial-network validate examples/scenarios/rural-weather.json
+          mycelial-network run examples/scenarios/rural-weather.json --output /tmp/report.json
+          python -m json.tool /tmp/report.json > /dev/null

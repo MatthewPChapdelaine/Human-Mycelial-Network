@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "seed": 24,
+  "nodes": [
+    {"id": "town-hall", "x": 0, "y": 0, "resource": 0.7},
+    {"id": "clinic", "x": 1, "y": 0, "resource": 0.7},
+    {"id": "library", "x": 1, "y": 1, "resource": 0.7},
+    {"id": "weather-post", "x": 2, "y": 1, "resource": 0.7},
+    {"id": "farm-coop", "x": 3, "y": 1, "resource": 0.7},
+    {
+      "id": "private-home",
+      "x": 2,
+      "y": 2,
+      "resource": 0.7,
+      "opted_in": false
+    }
+  ],
+  "growth": {
+    "radius": 1.5,
+    "resource_cost": 0.1
+  },
+  "propagation": {
+    "decay": 0.12,
+    "min_strength": 0.2,
+    "max_hops": 8
+  },
+  "signals": [
+    {
+      "id": "frost-watch",
+      "origin": "weather-post",
+      "payload": "simulated frost threshold"
+    }
+  ],
+  "proposals": [
+    {
+      "id": "share-aggregate-weather",
+      "eligible_nodes": [
+        "town-hall",
+        "clinic",
+        "library",
+        "weather-post",
+        "farm-coop"
+      ],
+      "votes": {
+        "town-hall": true,
+        "clinic": true,
+        "library": true,
+        "weather-post": false,
+        "unknown-device": true
+      },
+      "quorum": 0.6
+    }
+  ]
+}

@@ -1,0 +1,394 @@
+"""Versioned JSON scenario loading and execution."""
+
+from __future__ import annotations
+
+import json
+import math
+from pathlib import Path
+from typing import Any
+
+from .consensus import resolve_proposal
+from .models import NetworkNode, Signal
+from .simulation import NetworkSimulation
+
+SCENARIO_VERSION = 1
+
+
+class ScenarioError(ValueError):
+    """Raised when a scenario file is invalid or cannot be executed."""
+
+
+def load_scenario(path: str | Path) -> dict[str, Any]:
+    """Read and validate a scenario JSON document from disk."""
+    scenario_path = Path(path)
+    try:
+        raw = scenario_path.read_text(encoding="utf-8")
+    except OSError as error:
+        raise ScenarioError(f"cannot read {scenario_path}: {error}") from error
+    try:
+        document = json.loads(raw)
+    except json.JSONDecodeError as error:
+        raise ScenarioError(
+            f"{scenario_path}:{error.lineno}:{error.colno}: invalid JSON: {error.msg}"
+        ) from error
+    return validate_scenario(document)
+
+
+def validate_scenario(document: Any) -> dict[str, Any]:
+    """Validate keys, types, references, and supported schema version."""
+    root = _object(document, "scenario")
+    _keys(root, {"version", "seed", "nodes", "edges", "growth", "signals",
+                 "propagation", "proposals"}, {"version", "nodes"}, "scenario")
+    version = _integer(root["version"], "version", minimum=1)
+    if version != SCENARIO_VERSION:
+        raise ScenarioError(
+            f"unsupported scenario version {version}; supported version is "
+            f"{SCENARIO_VERSION}"
+        )
+
+    seed = _integer(root.get("seed", 0), "seed")
+    nodes_data = _array(root["nodes"], "nodes")
+    nodes: list[dict[str, Any]] = []
+    node_ids: set[str] = set()
+    for index, value in enumerate(nodes_data):
+        context = f"nodes[{index}]"
+        item = _object(value, context)
+        _keys(item, {"id", "x", "y", "resource", "opted_in"},
+              {"id", "x", "y"}, context)
+        node_id = _string(item["id"], f"{context}.id")
+        if node_id in node_ids:
+            raise ScenarioError(f"{context}.id duplicates node {node_id!r}")
+        node_ids.add(node_id)
+        nodes.append({
+            "id": node_id,
+            "x": _number(item["x"], f"{context}.x"),
+            "y": _number(item["y"], f"{context}.y"),
+            "resource": _number(item.get("resource", 1.0), f"{context}.resource",
+                                minimum=0),
+            "opted_in": _boolean(item.get("opted_in", True),
+                                  f"{context}.opted_in"),
+        })
+
+    edges_data = _array(root.get("edges", []), "edges")
+    edges: list[dict[str, Any]] = []
+    edge_keys: set[frozenset[str]] = set()
+    for index, value in enumerate(edges_data):
+        context = f"edges[{index}]"
+        item = _object(value, context)
+        _keys(item, {"source", "target", "max_distance", "consent_required"},
+              {"source", "target", "max_distance"}, context)
+        source = _string(item["source"], f"{context}.source")
+        target = _string(item["target"], f"{context}.target")
+        if source not in node_ids or target not in node_ids:
+            raise ScenarioError(f"{context} references an unknown node")
+        if source == target:
+            raise ScenarioError(f"{context} must connect different nodes")
+        key = frozenset((source, target))
+        if key in edge_keys:
+            raise ScenarioError(f"{context} duplicates an existing edge")
+        edge_keys.add(key)
+        edges.append({
+            "source": source,
+            "target": target,
+            "max_distance": _number(item["max_distance"],
+                                     f"{context}.max_distance", minimum=0),
+            "consent_required": _boolean(item.get("consent_required", True),
+                                          f"{context}.consent_required"),
+        })
+
+    growth_data = _object(root.get("growth", {}), "growth")
+    _keys(growth_data, {"radius", "resource_cost", "max_new_edges"}, set(),
+          "growth")
+    growth = {
+        "radius": _number(growth_data.get("radius", 1.0), "growth.radius",
+                          minimum=0),
+        "resource_cost": _number(growth_data.get("resource_cost", 0.1),
+                                 "growth.resource_cost", minimum=0),
+        "max_new_edges": growth_data.get("max_new_edges"),
+    }
+    if growth["max_new_edges"] is not None:
+        growth["max_new_edges"] = _integer(
+            growth["max_new_edges"], "growth.max_new_edges", minimum=0
+        )
+
+    propagation_data = _object(root.get("propagation", {}), "propagation")
+    _keys(propagation_data, {"decay", "min_strength", "max_hops"}, set(),
+          "propagation")
+    propagation = {
+        "decay": _number(propagation_data.get("decay", 0.2),
+                         "propagation.decay", minimum=0, maximum=1),
+        "min_strength": _number(propagation_data.get("min_strength", 0.05),
+                                "propagation.min_strength", minimum=0,
+                                maximum=1),
+        "max_hops": _integer(propagation_data.get("max_hops", 10),
+                             "propagation.max_hops", minimum=0),
+    }
+
+    signals_data = _array(root.get("signals", []), "signals")
+    signals: list[dict[str, Any]] = []
+    signal_ids: set[str] = set()
+    for index, value in enumerate(signals_data):
+        context = f"signals[{index}]"
+        item = _object(value, context)
+        _keys(item, {"id", "origin", "payload", "initial_strength"},
+              {"id", "origin", "payload"}, context)
+        signal_id = _string(item["id"], f"{context}.id")
+        if signal_id in signal_ids:
+            raise ScenarioError(f"{context}.id duplicates signal {signal_id!r}")
+        signal_ids.add(signal_id)
+        origin = _string(item["origin"], f"{context}.origin")
+        if origin not in node_ids:
+            raise ScenarioError(f"{context}.origin references unknown node {origin!r}")
+        signals.append({
+            "id": signal_id,
+            "origin": origin,
+            "payload": _string(item["payload"], f"{context}.payload",
+                               allow_empty=True),
+            "initial_strength": _number(item.get("initial_strength", 1.0),
+                                        f"{context}.initial_strength",
+                                        minimum=0, maximum=1),
+        })
+
+    proposals_data = _array(root.get("proposals", []), "proposals")
+    proposals: list[dict[str, Any]] = []
+    proposal_ids: set[str] = set()
+    for index, value in enumerate(proposals_data):
+        context = f"proposals[{index}]"
+        item = _object(value, context)
+        _keys(item, {"id", "eligible_nodes", "votes", "quorum"},
+              {"id", "eligible_nodes", "votes"}, context)
+        proposal_id = _string(item["id"], f"{context}.id")
+        if proposal_id in proposal_ids:
+            raise ScenarioError(f"{context}.id duplicates proposal {proposal_id!r}")
+        proposal_ids.add(proposal_id)
+        eligible_data = _array(item["eligible_nodes"],
+                               f"{context}.eligible_nodes")
+        eligible = [
+            _string(node_id, f"{context}.eligible_nodes[{eligible_index}]")
+            for eligible_index, node_id in enumerate(eligible_data)
+        ]
+        if len(set(eligible)) != len(eligible):
+            raise ScenarioError(f"{context}.eligible_nodes contains duplicates")
+        unknown = set(eligible) - node_ids
+        if unknown:
+            raise ScenarioError(
+                f"{context}.eligible_nodes references unknown nodes: "
+                f"{', '.join(sorted(unknown))}"
+            )
+        votes_data = _object(item["votes"], f"{context}.votes")
+        votes = {
+            _string(node_id, f"{context}.votes key"): _boolean(
+                vote, f"{context}.votes[{node_id!r}]"
+            )
+            for node_id, vote in votes_data.items()
+        }
+        proposals.append({
+            "id": proposal_id,
+            "eligible_nodes": eligible,
+            "votes": votes,
+            "quorum": _number(item.get("quorum", 0.5),
+                              f"{context}.quorum", minimum=0,
+                              minimum_exclusive=True, maximum=1),
+        })
+
+    return {
+        "version": version,
+        "seed": seed,
+        "nodes": nodes,
+        "edges": edges,
+        "growth": growth,
+        "signals": signals,
+        "propagation": propagation,
+        "proposals": proposals,
+    }
+
+
+def run_scenario(document: Any) -> dict[str, Any]:
+    """Run a validated scenario and return a JSON-serializable report."""
+    scenario = validate_scenario(document)
+    network = NetworkSimulation(seed=scenario["seed"])
+    for item in scenario["nodes"]:
+        network.add_node(NetworkNode(
+            item["id"], item["x"], item["y"], item["resource"],
+            item["opted_in"],
+        ))
+    for item in scenario["edges"]:
+        network.connect(
+            item["source"],
+            item["target"],
+            max_distance=item["max_distance"],
+            consent_required=item["consent_required"],
+        )
+    grown_edges = network.grow(**scenario["growth"])
+    active_edges = network.active_edges()
+    signal_reports = []
+    for item in scenario["signals"]:
+        signal = Signal(
+            item["id"], item["origin"], item["payload"],
+            item["initial_strength"],
+        )
+        deliveries = network.propagate(signal, **scenario["propagation"])
+        signal_reports.append({
+            "signal_id": item["id"],
+            "deliveries": [
+                {
+                    "node_id": delivery.node_id,
+                    "hops": delivery.hops,
+                    "strength": delivery.strength,
+                }
+                for delivery in deliveries
+            ],
+        })
+
+    proposal_reports = []
+    for item in scenario["proposals"]:
+        result = resolve_proposal(
+            item["id"],
+            item["votes"],
+            eligible_nodes=set(item["eligible_nodes"]),
+            quorum=item["quorum"],
+        )
+        proposal_reports.append({
+            "proposal_id": result.proposal_id,
+            "accepted": result.accepted,
+            "participating_nodes": result.participating_nodes,
+            "approving_nodes": result.approving_nodes,
+            "quorum_met": result.quorum_met,
+        })
+
+    components = _connected_components(network)
+    return {
+        "schema_version": 1,
+        "seed": scenario["seed"],
+        "network": {
+            "node_count": len(network.nodes),
+            "edge_count": len(network.edges),
+            "active_edge_count": len(active_edges),
+            "component_count": len(components),
+            "components": components,
+        },
+        "growth": {
+            "new_edge_count": len(grown_edges),
+            "new_edges": [
+                {"source": edge.source, "target": edge.target}
+                for edge in grown_edges
+            ],
+        },
+        "signals": signal_reports,
+        "proposals": proposal_reports,
+    }
+
+
+def _connected_components(network: NetworkSimulation) -> list[list[str]]:
+    adjacency = {node_id: set() for node_id in network.nodes}
+    for edge in network.active_edges():
+        adjacency[edge.source].add(edge.target)
+        adjacency[edge.target].add(edge.source)
+    unseen = set(adjacency)
+    components: list[list[str]] = []
+    while unseen:
+        start = min(unseen)
+        component = {start}
+        frontier = [start]
+        unseen.remove(start)
+        while frontier:
+            current = frontier.pop()
+            for neighbor in adjacency[current] & unseen:
+                unseen.remove(neighbor)
+                component.add(neighbor)
+                frontier.append(neighbor)
+        components.append(sorted(component))
+    return components
+
+
+def _object(value: Any, context: str) -> dict[str, Any]:
+    if not isinstance(value, dict):
+        raise ScenarioError(f"{context} must be an object")
+    return value
+
+
+def _array(value: Any, context: str) -> list[Any]:
+    if not isinstance(value, list):
+        raise ScenarioError(f"{context} must be an array")
+    return value
+
+
+def _keys(
+    value: dict[str, Any], allowed: set[str], required: set[str], context: str
+) -> None:
+    missing = required - value.keys()
+    unknown = value.keys() - allowed
+    if missing:
+        raise ScenarioError(f"{context} is missing: {', '.join(sorted(missing))}")
+    if unknown:
+        raise ScenarioError(f"{context} has unknown keys: {', '.join(sorted(unknown))}")
+
+
+def _string(value: Any, context: str, *, allow_empty: bool = False) -> str:
+    if not isinstance(value, str) or (not allow_empty and not value.strip()):
+        raise ScenarioError(f"{context} must be a non-empty string")
+    return value
+
+
+def _boolean(value: Any, context: str) -> bool:
+    if not isinstance(value, bool):
+        raise ScenarioError(f"{context} must be a boolean")
+    return value
+
+
+def _integer(value: Any, context: str, *, minimum: int | None = None) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ScenarioError(f"{context} must be an integer")
+    if minimum is not None and value < minimum:
+        raise ScenarioError(f"{context} must be at least {minimum}")
+    return value
+
+
+def _number(
+    value: Any,
+    context: str,
+    *,
+    minimum: float | None = None,
+    minimum_exclusive: bool = False,
+    maximum: float | None = None,
+) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ScenarioError(f"{context} must be a number")
+    result = float(value)
+    if not math.isfinite(result):
+        raise ScenarioError(f"{context} must be finite")
+    if minimum is not None and (
+        result <= minimum if minimum_exclusive else result < minimum
+    ):
+        operator = "greater than" if minimum_exclusive else "at least"
+        raise ScenarioError(f"{context} must be {operator} {minimum}")
+    if maximum is not None and result > maximum:
+        raise ScenarioError(f"{context} must be at most {maximum}")
+    return result
+
+
+def demo_scenario() -> dict[str, Any]:
+    """Return a fresh built-in scenario with no external data dependencies."""
+    return {
+        "version": SCENARIO_VERSION,
+        "seed": 7,
+        "nodes": [
+            {"id": "library", "x": 0, "y": 0, "resource": 0.8},
+            {"id": "clinic", "x": 1, "y": 0, "resource": 0.8},
+            {"id": "hall", "x": 2, "y": 0, "resource": 0.8},
+            {"id": "farm", "x": 3, "y": 0, "resource": 0.8},
+        ],
+        "growth": {"radius": 1.1, "resource_cost": 0.1},
+        "signals": [
+            {
+                "id": "demo-alert",
+                "origin": "library",
+                "payload": "simulated community notice",
+            }
+        ],
+        "propagation": {
+            "decay": 0.15,
+            "min_strength": 0.1,
+            "max_hops": 10,
+        },
+    }

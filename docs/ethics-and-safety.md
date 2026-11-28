@@ -1,0 +1,24 @@
+# Ethics, consent, and safety principles
+
+This project is exploratory. The principles below are design constraints for further work, not a claim that the current prototype satisfies them.
+
+## Consent and participation
+
+- Participation must be opt-in, understandable, revocable, and available without penalty.
+- A node or community must be able to leave; disconnection must not silently erase a participant's rights or obligations.
+- The simulator's `opted_in` value is only a test input. It is not consent from a person or organization.
+- Community members—not only technical operators—should define acceptable data, purposes, and governance.
+
+## Privacy and power
+
+- Prefer aggregate, purpose-limited measurements over identifiable data.
+- Do not collect location or personal data merely because a prototype can represent coordinates.
+- Define retention and deletion before collection; avoid secondary use without renewed authorization.
+- Document who can operate, inspect, update, and disable each component, including unequal access and failure impacts.
+
+## Safety boundary
+
+- This repository contains no wet-lab methods and does not authorize biological experimentation.
+- Do not connect the simulation to biological materials, medical systems, public infrastructure, or actuators.
+- A real pilot would require domain-specific safety, security, privacy, accessibility, and legal review, plus a rollback and incident-response plan.
+- Treat research results as uncertain until checked against primary sources and independent replication.
