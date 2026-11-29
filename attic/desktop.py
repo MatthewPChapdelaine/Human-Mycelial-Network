@@ -104,7 +104,7 @@ class DesktopApplication:
             row=4, column=0, sticky="w", pady=(8, 0)
         )
         self._show_report({
-            "message": "Choose a version 2 scenario JSON file, or run the built-in demo."
+            "message": "Choose a version 3 scenario JSON file, or run the built-in demo."
         })
 
     def open_scenario(self) -> None:

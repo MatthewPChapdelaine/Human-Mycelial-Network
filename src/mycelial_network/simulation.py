@@ -254,7 +254,9 @@ class NetworkSimulation:
             state_key = (node_id, tick, hops)
             if best_state.get(state_key) != strength:
                 continue
-            if hops >= max_hops:
+            if hops >= max_hops or (
+                hops > 0 and self.nodes[node_id].role == "human_endpoint"
+            ):
                 continue
             for neighbor_id, edge in adjacency[node_id]:
                 arrival_tick = tick + edge.latency

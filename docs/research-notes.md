@@ -19,10 +19,15 @@ For each claim, capture:
 
 ## Research themes to investigate
 
-- Fungal electrical activity and signal measurement.
-- Fungal or other organic memristive devices, including reproducibility and device variability.
-- Reservoir computing with living or hybrid substrates and comparisons to conventional baselines.
-- DNA data storage, with attention to read/write infrastructure, error correction, and lifecycle costs.
-- Synthetic biofilms and bio-electronic interfaces, subject to appropriate biosafety and legal oversight.
+- Reproducible evidence about tree-related electrical or electromagnetic
+  effects, including careful definitions of what was actually measured.
+- Evidence, if any, for useful information transfer involving a tree and a
+  communications system; distinguish demonstrated engineering from metaphor.
+- Scientific and regulatory boundaries of non-invasive human-computer
+  interfaces, especially claims involving the central nervous system.
+- Consent, privacy, accessibility, environmental impact, and community
+  governance for any future research proposal.
 
-No biological protocol, cultivation instruction, or experimental recipe is part of this software project.
+The simulator's `tree_relay` and `human_endpoint` roles do not represent
+biological or neural behavior. This project provides no biological protocol,
+device design, medical method, or experimental recipe.

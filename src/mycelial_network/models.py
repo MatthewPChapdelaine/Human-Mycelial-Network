@@ -4,6 +4,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from math import hypot, isfinite
+from typing import Literal
+
+NodeRole = Literal["generic", "tree_relay", "human_endpoint"]
+NODE_ROLES: tuple[NodeRole, ...] = ("generic", "tree_relay", "human_endpoint")
+_NODE_ROLE_SET = frozenset(NODE_ROLES)
 
 
 def _is_finite_number(value: object) -> bool:
@@ -26,6 +31,7 @@ class NetworkNode:
     opted_in: bool = False
     resource_capacity: float = 1.0
     regeneration_rate: float = 0.1
+    role: NodeRole = "generic"
 
     def __post_init__(self) -> None:
         if not self.node_id:
@@ -43,6 +49,10 @@ class NetworkNode:
             raise ValueError("regeneration_rate must be non-negative")
         if not isinstance(self.opted_in, bool):
             raise ValueError("opted_in must be a boolean")
+        if not isinstance(self.role, str) or self.role not in _NODE_ROLE_SET:
+            raise ValueError(
+                f"role must be one of {', '.join(NODE_ROLES)}"
+            )
 
     def distance_to(self, other: NetworkNode) -> float:
         return hypot(self.x - other.x, self.y - other.y)

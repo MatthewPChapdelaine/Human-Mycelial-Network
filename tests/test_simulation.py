@@ -66,6 +66,25 @@ class NetworkSimulationTests(unittest.TestCase):
         deliveries = self.network.propagate(Signal("s", "a", "notice"))
         self.assertEqual([item.node_id for item in deliveries], ["a"])
 
+    def test_human_endpoint_does_not_forward_received_signals(self):
+        network = NetworkSimulation(seed=0)
+        network.add_node(NetworkNode(
+            "tree-a", 0, 0, opted_in=True, role="tree_relay"
+        ))
+        network.add_node(NetworkNode(
+            "endpoint", 1, 0, opted_in=True, role="human_endpoint"
+        ))
+        network.add_node(NetworkNode(
+            "tree-b", 2, 0, opted_in=True, role="tree_relay"
+        ))
+        network.connect("tree-a", "endpoint", max_distance=2)
+        network.connect("endpoint", "tree-b", max_distance=2)
+
+        deliveries = network.propagate(Signal("s", "tree-a", "synthetic"))
+        self.assertEqual(
+            [delivery.node_id for delivery in deliveries], ["tree-a", "endpoint"]
+        )
+
     def test_tick_regenerates_resources_and_repairs_broken_links(self):
         edge = self.network.connect("a", "b", max_distance=2)
         self.network.nodes["a"].resource = 0.0

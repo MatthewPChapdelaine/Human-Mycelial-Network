@@ -19,6 +19,12 @@ This project is exploratory. The principles below are design constraints for fur
 ## Safety boundary
 
 - This repository contains no wet-lab methods and does not authorize biological experimentation.
-- Do not connect the simulation to biological materials, medical systems, public infrastructure, or actuators.
+- `tree_relay` and `human_endpoint` are software labels only. The project does
+  not model, build, or specify tree antennas, neural interfaces, CNS links, or
+  medical devices.
+- Do not connect the simulation to biological materials, medical systems,
+  public infrastructure, or actuators.
+- A “non-invasive” framing does not establish feasibility, safety, consent, or
+  regulatory status for any human interface.
 - A real pilot would require domain-specific safety, security, privacy, accessibility, and legal review, plus a rollback and incident-response plan.
 - Treat research results as uncertain until checked against primary sources and independent replication.

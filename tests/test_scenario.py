@@ -4,12 +4,17 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from mycelial_network import ScenarioError, run_scenario, validate_scenario
+from mycelial_network import (
+    ScenarioError,
+    load_scenario,
+    run_scenario,
+    validate_scenario,
+)
 from mycelial_network.cli import main
 
 
 MINIMAL_SCENARIO = {
-    "version": 2,
+    "version": 3,
     "seed": 4,
     "nodes": [
         {"id": "north", "x": 0, "y": 0, "opted_in": True},
@@ -68,7 +73,7 @@ class ScenarioTests(unittest.TestCase):
                 main(["run", str(scenario_path), "--output", str(report_path)]), 0
             )
             report = json.loads(report_path.read_text(encoding="utf-8"))
-            self.assertEqual(report["schema_version"], 2)
+            self.assertEqual(report["schema_version"], 3)
 
     def test_schema_requires_explicit_opt_in_by_default(self):
         scenario = dict(MINIMAL_SCENARIO)
@@ -78,6 +83,61 @@ class ScenarioTests(unittest.TestCase):
         ]
         report = run_scenario(scenario)
         self.assertEqual(report["signals"][0]["deliveries"], [])
+
+    def test_synthetic_endpoint_coverage_excludes_opted_out_endpoints(self):
+        scenario = {
+            "version": 3,
+            "simulation": {"ticks": 0},
+            "nodes": [
+                {
+                    "id": "tree", "x": 0, "y": 0, "opted_in": True,
+                    "role": "tree_relay",
+                },
+                {
+                    "id": "endpoint-on", "x": 1, "y": 0, "opted_in": True,
+                    "role": "human_endpoint",
+                },
+                {
+                    "id": "endpoint-off", "x": 1, "y": 1, "opted_in": False,
+                    "role": "human_endpoint",
+                },
+            ],
+            "edges": [{
+                "source": "tree", "target": "endpoint-on", "max_distance": 2,
+            }],
+            "signals": [{"id": "test", "origin": "tree", "payload": "synthetic"}],
+        }
+        report = run_scenario(scenario)
+        signal = report["signals"][0]
+        self.assertEqual(signal["eligible_synthetic_human_endpoints"], 1)
+        self.assertEqual(signal["synthetic_human_endpoints_reached"], 1)
+        self.assertEqual(signal["synthetic_human_endpoint_coverage"], 1.0)
+        self.assertEqual(report["network"]["role_counts"]["tree_relay"], 1)
+
+    def test_rejects_unknown_node_roles(self):
+        scenario = json.loads(json.dumps(MINIMAL_SCENARIO))
+        scenario["nodes"][0]["role"] = "neural_interface"
+        with self.assertRaisesRegex(ScenarioError, "role must be one of"):
+            validate_scenario(scenario)
+
+    def test_rejects_previous_schema_versions(self):
+        scenario = json.loads(json.dumps(MINIMAL_SCENARIO))
+        scenario["version"] = 2
+        with self.assertRaisesRegex(ScenarioError, "unsupported scenario version 2"):
+            validate_scenario(scenario)
+
+    def test_bundled_tree_relay_hypothesis_reports_synthetic_coverage(self):
+        scenario_path = (
+            Path(__file__).parent.parent
+            / "examples"
+            / "scenarios"
+            / "tree-relay-hypothesis.json"
+        )
+        report = run_scenario(load_scenario(scenario_path))
+        signal = report["signals"][0]
+        self.assertEqual(report["network"]["role_counts"]["tree_relay"], 2)
+        self.assertEqual(signal["eligible_synthetic_human_endpoints"], 2)
+        self.assertIn(signal["synthetic_human_endpoint_coverage"], (0, 0.5, 1))
 
     def test_rejects_resource_capacity_below_initial_resource(self):
         scenario = dict(MINIMAL_SCENARIO)
@@ -90,7 +150,7 @@ class ScenarioTests(unittest.TestCase):
 
     def test_scenario_ticks_repair_broken_edges(self):
         scenario = {
-            "version": 2,
+            "version": 3,
             "simulation": {"ticks": 1, "repair_cost": 0.1},
             "nodes": [
                 {"id": "a", "x": 0, "y": 0, "opted_in": True, "resource": 0},

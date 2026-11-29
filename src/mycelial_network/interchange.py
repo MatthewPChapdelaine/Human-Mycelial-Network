@@ -72,6 +72,7 @@ def load_graphml(path: str | Path) -> NetworkSimulation:
                     data.get("regeneration_rate", "0.1"),
                     "node regeneration_rate",
                 ),
+                role=data.get("role", "generic"),
             ))
         except ValueError as error:
             raise InterchangeError(
@@ -112,7 +113,7 @@ def write_graphml(network: NetworkSimulation, path: str | Path) -> None:
     node_fields = (
         ("x", "double"), ("y", "double"), ("resource", "double"),
         ("opted_in", "boolean"), ("resource_capacity", "double"),
-        ("regeneration_rate", "double"),
+        ("regeneration_rate", "double"), ("role", "string"),
     )
     edge_fields = (
         ("max_distance", "double"), ("consent_required", "boolean"),
@@ -142,6 +143,7 @@ def write_graphml(network: NetworkSimulation, path: str | Path) -> None:
             "opted_in": str(node.opted_in).lower(),
             "resource_capacity": node.resource_capacity,
             "regeneration_rate": node.regeneration_rate,
+            "role": node.role,
         }
         for name, value in values.items():
             _write_data(element, keys[("node", name)], value)
@@ -185,6 +187,7 @@ def load_edge_list(
                 regeneration_rate=_float(
                     row.get("regeneration_rate") or "0.1", "regeneration_rate"
                 ),
+                role=row.get("role") or "generic",
             ))
         except ValueError as error:
             raise InterchangeError(f"{nodes_path}:{row_number}: {error}") from error
@@ -221,7 +224,7 @@ def write_edge_list(
     """Write nodes and links as separate CSV edge-list files."""
     node_fields = (
         "id", "x", "y", "resource", "opted_in", "resource_capacity",
-        "regeneration_rate",
+        "regeneration_rate", "role",
     )
     edge_fields = (
         "source", "target", "max_distance", "consent_required",
@@ -237,6 +240,7 @@ def write_edge_list(
                 "resource": node.resource, "opted_in": node.opted_in,
                 "resource_capacity": node.resource_capacity,
                 "regeneration_rate": node.regeneration_rate,
+                "role": node.role,
             })
     with Path(edges_path).open("w", encoding="utf-8", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=edge_fields)

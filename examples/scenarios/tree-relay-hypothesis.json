@@ -1,0 +1,80 @@
+{
+  "version": 3,
+  "seed": 41,
+  "simulation": {
+    "ticks": 3,
+    "repair_cost": 0.1
+  },
+  "nodes": [
+    {
+      "id": "tree-relay-north",
+      "x": 0,
+      "y": 0,
+      "resource": 0.8,
+      "opted_in": true,
+      "role": "tree_relay"
+    },
+    {
+      "id": "tree-relay-south",
+      "x": 2,
+      "y": 0,
+      "resource": 0.8,
+      "opted_in": true,
+      "role": "tree_relay"
+    },
+    {
+      "id": "synthetic-human-endpoint-a",
+      "x": 0.5,
+      "y": 0,
+      "resource": 0.8,
+      "opted_in": true,
+      "role": "human_endpoint"
+    },
+    {
+      "id": "synthetic-human-endpoint-b",
+      "x": 2.5,
+      "y": 0,
+      "resource": 0.8,
+      "opted_in": true,
+      "role": "human_endpoint"
+    },
+    {
+      "id": "synthetic-human-endpoint-opted-out",
+      "x": 2.5,
+      "y": 0.5,
+      "resource": 0.8,
+      "opted_in": false,
+      "role": "human_endpoint"
+    }
+  ],
+  "edges": [
+    {
+      "source": "tree-relay-north",
+      "target": "tree-relay-south",
+      "max_distance": 2.1,
+      "reliability": 0.85,
+      "loss": 0.1,
+      "latency": 2
+    }
+  ],
+  "growth": {
+    "radius": 0.8,
+    "resource_cost": 0.05,
+    "reliability": 0.95,
+    "loss": 0.05,
+    "latency": 1
+  },
+  "propagation": {
+    "decay": 0.1,
+    "min_strength": 0.05,
+    "max_hops": 8,
+    "max_ticks": 8
+  },
+  "signals": [
+    {
+      "id": "synthetic-tree-relay-test",
+      "origin": "tree-relay-north",
+      "payload": "Illustrative message; not a neural or biological signal."
+    }
+  ]
+}

@@ -22,7 +22,10 @@ from .scenario import ScenarioError, demo_scenario, load_scenario, run_scenario
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="mycelial-network",
-        description="Run reproducible, in-memory community-network simulations.",
+        description=(
+            "Run reproducible, in-memory simulations of hypothetical "
+            "tree-relay networks."
+        ),
     )
     parser.add_argument(
         "--version",
@@ -108,7 +111,7 @@ def _package_version() -> str:
     try:
         return version("mycelial-network")
     except PackageNotFoundError:
-        return "0.2.0"
+        return "0.3.0"
 
 
 if __name__ == "__main__":

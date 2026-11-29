@@ -4,12 +4,15 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mycelial-network"
-version = "0.2.0"
-description = "A deterministic tick-based community network graph simulator"
+version = "0.3.0"
+description = "A speculative tree-relay network graph simulator"
 requires-python = ">=3.10"
 readme = "README.md"
 license = "GPL-3.0-or-later"
-keywords = ["network-simulation", "graph", "simulation", "consent"]
+keywords = [
+    "network-simulation", "graph", "simulation", "tree-relay",
+    "human-endpoint", "hypothesis",
+]
 authors = [{ name = "Human Mycelial Network contributors" }]
 classifiers = [
     "Development Status :: 3 - Alpha",

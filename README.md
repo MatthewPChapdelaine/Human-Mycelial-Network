@@ -1,41 +1,49 @@
 # Human Mycelial Network
 
-This repository contains a small, deterministic-by-seed Python simulator for
-an abstract, consent-gated network graph. Nodes have 2D coordinates and bounded
-resources; links can have latency, packet-delivery reliability, and signal
-loss; simulation ticks regenerate resources, attempt repairs, and add nearby
-links. Signals route over active links and reports are JSON.
+## Speculative tree-relay network simulator
 
-The project is a graph simulation, not biological computing, a networking
-stack, a civic alert system, or a model of real fungal physiology. Coordinates,
-resources, consent, link quality, and signal payloads are synthetic inputs.
-No real network, sensor, actuator, or biological system is contacted. Local
-files are read or written only through explicit scenario and interchange API
-or CLI calls.
+This project explores a futurist question: **what would a network look like
+if trees could act as relay nodes for information shared with consenting
+human endpoints?** The inspiration is a speculative idea, not an established
+scientific result. This repository does not demonstrate that trees work as
+antennas or that a tree-mediated connection to the human central nervous
+system is possible.
 
-## What the simulator does
+The software is a deterministic-by-seed graph simulator. It labels synthetic
+nodes as `tree_relay` or `human_endpoint`, links them using scenario-supplied
+assumptions for range, latency, reliability, and signal loss, then reports
+graph connectivity and synthetic endpoint coverage. The roles are labels only:
+the simulator models no trees, electromagnetic behavior, human bodies,
+brains, neural signals, or interface hardware.
 
-- Requires explicit node opt-in (`opted_in` defaults to `false`); opt-out
-  disables consent-gated links and prevents a node from receiving or
-  originating signals.
-- Uses seeded randomness for candidate link selection and probabilistic link
-  delivery, so a scenario and seed produce repeatable reports.
-- Advances discrete ticks. Resources regenerate up to capacity, broken links
-  can be repaired when both endpoints consent and can pay the repair cost, and
-  growth spends resources to connect nearby opted-in nodes.
-- Routes signals over undirected links. Latency is measured in ticks; edge
-  reliability models delivery/drop, while edge loss and configured decay
-  reduce signal strength.
-- Reads versioned JSON scenarios, writes deterministic JSON reports, and
-  imports/exports GraphML or paired CSV node/edge lists.
+**No connection to a human nervous system is implemented or proposed here.**
+“Human endpoint” means an abstract, consenting graph participant—not a
+neural, medical, or bioelectronic device. Coordinates and link parameters are
+arbitrary software inputs, not measured physical values. The package performs
+no network, sensor, actuator, biological, or medical-system I/O.
 
-This remains a compact research prototype. It does not model concurrent
-traffic or congestion, interference, real geographic distance, identity,
-cryptographic security, distributed consensus, or biological processes.
-`resolve_proposal` is bounded local voting only. Simulated opt-in is not
-meaningful human consent, and reports are not suitable for real emergency or
-infrastructure decisions. See [the architecture and limitations](docs/architecture.md)
-and [safety notes](docs/ethics-and-safety.md).
+Read [the core inspiration and research boundaries](docs/core-inspiration.md)
+before interpreting the example or its results.
+
+## What the simulator models
+
+- Explicitly opted-in graph nodes, with `generic`, `tree_relay`, and
+  `human_endpoint` roles. Human endpoints are terminal: they may originate a
+  synthetic signal but do not relay received signals.
+- Discrete ticks for resource regeneration, repair attempts, and link growth.
+- Links with abstract distance limits, latency, probabilistic delivery, and
+  signal loss.
+- Seeded routing and per-signal counts of eligible and reached synthetic
+  human endpoints.
+- Versioned JSON scenarios, deterministic JSON reports, and undirected
+  GraphML / paired CSV interchange.
+
+These are software abstractions. A simulated coverage value is only the
+fraction of opted-in endpoint-role nodes reached under the scenario's
+assumptions; it says nothing about real people, trees, wireless propagation,
+or CNS communication. The simulator also omits interference, concurrent
+traffic/congestion, real geographic coordinates, distributed consensus, and
+biological processes.
 
 ## Quick start
 
@@ -46,8 +54,8 @@ python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install .
 mycelial-network demo
-mycelial-network validate examples/scenarios/rural-weather.json
-mycelial-network run examples/scenarios/rural-weather.json --output report.json
+mycelial-network validate examples/scenarios/tree-relay-hypothesis.json
+mycelial-network run examples/scenarios/tree-relay-hypothesis.json
 ```
 
 Run from a source checkout without installation:
@@ -55,6 +63,11 @@ Run from a source checkout without installation:
 ```sh
 PYTHONPATH=src python -m mycelial_network demo
 ```
+
+The included scenario is deliberately named a hypothesis: its coordinates,
+resources, and link-quality values are illustrative placeholders, not
+empirical estimates. See [scenario format](docs/scenario-format.md) for the
+role fields and report semantics.
 
 ## Interoperability
 
@@ -66,25 +79,20 @@ mycelial-network graphml-to-edge-list network.graphml nodes.csv edges.csv
 mycelial-network edge-list-to-graphml nodes.csv edges.csv network.graphml
 ```
 
-The import/export API is also available from `mycelial_network`. Supported
-attributes and schema rules are documented in [scenario and interchange
-formats](docs/scenario-format.md).
+The import/export API is also available from `mycelial_network`.
 
 ## Repository guide
 
 ```text
 src/mycelial_network/   simulator, scenario validation, CLI, interchange
-examples/               examples and schema-v2 JSON scenarios
-docs/                   architecture, installation, format, and safety notes
-tests/                  standard-library unit, integration, and scale checks
+examples/               abstract scenarios and API examples
+docs/                   inspiration, limitations, format, and safety notes
+tests/                  unit, integration, malformed-input, and scale checks
 attic/                  shelved Tk desktop interface (not packaged or supported)
 ```
 
-The JSON scenario schema is version 2. Version 1 files are rejected explicitly;
-add `version: 2` and opt in participating nodes explicitly when migrating.
-See [installation and usage](docs/installation.md),
-[scenario format](docs/scenario-format.md), and
-[development guidance](CONTRIBUTING.md).
+Scenario and report schema version is 3. Versions 1 and 2 are rejected
+explicitly. Development guidance is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

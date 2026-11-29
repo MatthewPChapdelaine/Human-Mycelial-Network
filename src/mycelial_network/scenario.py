@@ -8,10 +8,10 @@ from pathlib import Path
 from typing import Any
 
 from .consensus import resolve_proposal
-from .models import NetworkNode, Signal
+from .models import NODE_ROLES, NetworkNode, Signal
 from .simulation import NetworkSimulation
 
-SCENARIO_VERSION = 2
+SCENARIO_VERSION = 3
 
 
 class ScenarioError(ValueError):
@@ -55,12 +55,17 @@ def validate_scenario(document: Any) -> dict[str, Any]:
         context = f"nodes[{index}]"
         item = _object(value, context)
         _keys(item, {"id", "x", "y", "resource", "opted_in",
-                     "resource_capacity", "regeneration_rate"},
+                     "resource_capacity", "regeneration_rate", "role"},
               {"id", "x", "y"}, context)
         node_id = _string(item["id"], f"{context}.id")
         if node_id in node_ids:
             raise ScenarioError(f"{context}.id duplicates node {node_id!r}")
         node_ids.add(node_id)
+        role = _string(item.get("role", "generic"), f"{context}.role")
+        if role not in NODE_ROLES:
+            raise ScenarioError(
+                f"{context}.role must be one of {', '.join(NODE_ROLES)}"
+            )
         nodes.append({
             "id": node_id,
             "x": _number(item["x"], f"{context}.x"),
@@ -77,6 +82,7 @@ def validate_scenario(document: Any) -> dict[str, Any]:
                 item.get("regeneration_rate", 0.1),
                 f"{context}.regeneration_rate", minimum=0,
             ),
+            "role": role,
         })
         if nodes[-1]["resource"] > nodes[-1]["resource_capacity"]:
             raise ScenarioError(
@@ -257,6 +263,7 @@ def run_scenario(document: Any) -> dict[str, Any]:
             "opted_in": item["opted_in"],
             "resource_capacity": item["resource_capacity"],
             "regeneration_rate": item["regeneration_rate"],
+            "role": item["role"],
         }))
     for item in scenario["edges"]:
         network.connect(
@@ -288,14 +295,27 @@ def run_scenario(document: Any) -> dict[str, Any]:
         )
     active_edges = network.active_edges()
     signal_reports = []
+    eligible_human_endpoints = {
+        node.node_id for node in network.nodes.values()
+        if node.role == "human_endpoint" and node.opted_in
+    }
     for item in scenario["signals"]:
         signal = Signal(
             item["id"], item["origin"], item["payload"],
             item["initial_strength"],
         )
         deliveries = network.propagate(signal, **scenario["propagation"])
+        reached_human_endpoints = eligible_human_endpoints & {
+            delivery.node_id for delivery in deliveries
+        }
         signal_reports.append({
             "signal_id": item["id"],
+            "synthetic_human_endpoints_reached": len(reached_human_endpoints),
+            "eligible_synthetic_human_endpoints": len(eligible_human_endpoints),
+            "synthetic_human_endpoint_coverage": (
+                len(reached_human_endpoints) / len(eligible_human_endpoints)
+                if eligible_human_endpoints else 0.0
+            ),
             "deliveries": [
                 {
                     "node_id": delivery.node_id,
@@ -337,6 +357,10 @@ def run_scenario(document: Any) -> dict[str, Any]:
             "active_edge_count": len(active_edges),
             "component_count": len(components),
             "components": components,
+            "role_counts": {
+                role: sum(node.role == role for node in network.nodes.values())
+                for role in NODE_ROLES
+            },
             "resources": {
                 node_id: network.nodes[node_id].resource
                 for node_id in sorted(network.nodes)
@@ -448,22 +472,40 @@ def demo_scenario() -> dict[str, Any]:
         "version": SCENARIO_VERSION,
         "seed": 7,
         "nodes": [
-            {"id": "library", "x": 0, "y": 0, "resource": 0.8,
-             "opted_in": True},
-            {"id": "clinic", "x": 1, "y": 0, "resource": 0.8,
-             "opted_in": True},
-            {"id": "hall", "x": 2, "y": 0, "resource": 0.8,
-             "opted_in": True},
-            {"id": "farm", "x": 3, "y": 0, "resource": 0.8,
-             "opted_in": True},
+            {
+                "id": "tree-relay-north", "x": 0, "y": 0, "resource": 0.8,
+                "opted_in": True, "role": "tree_relay",
+            },
+            {
+                "id": "tree-relay-south", "x": 2, "y": 0, "resource": 0.8,
+                "opted_in": True, "role": "tree_relay",
+            },
+            {
+                "id": "synthetic-endpoint-a", "x": 1, "y": 0, "resource": 0.8,
+                "opted_in": True, "role": "human_endpoint",
+            },
+            {
+                "id": "synthetic-endpoint-b", "x": 3, "y": 0, "resource": 0.8,
+                "opted_in": True, "role": "human_endpoint",
+            },
+        ],
+        "edges": [
+            {
+                "source": "tree-relay-north",
+                "target": "tree-relay-south",
+                "max_distance": 2.1,
+                "reliability": 1.0,
+                "loss": 0.1,
+                "latency": 2,
+            }
         ],
         "simulation": {"ticks": 3, "repair_cost": 0.1},
         "growth": {"radius": 1.1, "resource_cost": 0.1},
         "signals": [
             {
                 "id": "demo-alert",
-                "origin": "library",
-                "payload": "simulated community notice",
+                "origin": "tree-relay-north",
+                "payload": "synthetic tree-relay test signal",
             }
         ],
         "propagation": {

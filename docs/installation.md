@@ -25,6 +25,7 @@ PYTHONPATH=src python3 -m mycelial_network
 mycelial-network --help
 mycelial-network demo
 mycelial-network validate examples/scenarios/rural-weather.json
+mycelial-network validate examples/scenarios/tree-relay-hypothesis.json
 mycelial-network run examples/scenarios/rural-weather.json --output report.json
 mycelial-network graphml-to-edge-list network.graphml nodes.csv edges.csv
 mycelial-network edge-list-to-graphml nodes.csv edges.csv network.graphml

@@ -8,7 +8,7 @@ from .interchange import (
     write_edge_list,
     write_graphml,
 )
-from .models import Edge, NetworkNode, Signal, SignalDelivery
+from .models import Edge, NetworkNode, NodeRole, Signal, SignalDelivery
 from .scenario import ScenarioError, load_scenario, run_scenario, validate_scenario
 from .simulation import NetworkSimulation
 
@@ -16,6 +16,7 @@ __all__ = [
     "Edge",
     "InterchangeError",
     "NetworkNode",
+    "NodeRole",
     "NetworkSimulation",
     "ProposalResult",
     "ScenarioError",

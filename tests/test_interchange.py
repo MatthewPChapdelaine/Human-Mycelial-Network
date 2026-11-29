@@ -20,9 +20,11 @@ class InterchangeTests(unittest.TestCase):
         self.network.add_node(NetworkNode(
             "a&b", 0.25, 1.5, resource=0.4, opted_in=True,
             resource_capacity=0.8, regeneration_rate=0.03,
+            role="tree_relay",
         ))
         self.network.add_node(NetworkNode(
             "c", 1, 2, resource=0.5, opted_in=False,
+            role="human_endpoint",
         ))
         self.network.connect(
             "a&b", "c", max_distance=4, consent_required=False,
