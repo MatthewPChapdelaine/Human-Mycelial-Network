@@ -16,6 +16,7 @@ from .interchange import (
     write_edge_list,
     write_graphml,
 )
+from .measurements import MeasurementError, calibrate_scenario
 from .scenario import ScenarioError, demo_scenario, load_scenario, run_scenario
 
 
@@ -46,6 +47,26 @@ def build_parser() -> argparse.ArgumentParser:
     run_parser.add_argument(
         "--output", "-o", default="-", metavar="PATH",
         help="write the JSON report to PATH instead of stdout (default: -)",
+    )
+
+    calibrate_parser = commands.add_parser(
+        "calibrate",
+        help="apply measured link trials to a scenario and write a new scenario",
+    )
+    calibrate_parser.add_argument("scenario", type=Path)
+    calibrate_parser.add_argument("measurements", type=Path)
+    calibrate_parser.add_argument("--condition", required=True)
+    calibrate_parser.add_argument(
+        "--minimum-reliability", type=float, default=0.95,
+        help="minimum measured delivery fraction required at a tested distance",
+    )
+    calibrate_parser.add_argument(
+        "--tick-duration-ms", type=float, required=True,
+        help="real-time duration represented by one simulation tick",
+    )
+    calibrate_parser.add_argument(
+        "--output", "-o", required=True, type=Path,
+        help="write the calibrated scenario to PATH (input is never overwritten implicitly)",
     )
 
     commands.add_parser("demo", help="run a small built-in demonstration")
@@ -88,6 +109,21 @@ def main(argv: Sequence[str] | None = None) -> int:
             else:
                 Path(options.output).write_text(rendered + "\n", encoding="utf-8")
             return 0
+        if options.command == "calibrate":
+            scenario = load_scenario(options.scenario)
+            calibrated = calibrate_scenario(
+                scenario,
+                options.measurements,
+                condition=options.condition,
+                minimum_reliability=options.minimum_reliability,
+                tick_duration_ms=options.tick_duration_ms,
+            )
+            options.output.write_text(
+                json.dumps(calibrated, indent=2, sort_keys=True, allow_nan=False)
+                + "\n",
+                encoding="utf-8",
+            )
+            return 0
         if options.command == "demo":
             report = run_scenario(demo_scenario())
             print(json.dumps(report, indent=2, sort_keys=True, allow_nan=False))
@@ -102,7 +138,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 0
         parser.print_help()
         return 0
-    except (OSError, ScenarioError, InterchangeError) as error:
+    except (OSError, ScenarioError, InterchangeError, MeasurementError) as error:
         print(f"{parser.prog}: error: {error}", file=sys.stderr)
         return 2
 

@@ -73,7 +73,7 @@ class ScenarioTests(unittest.TestCase):
                 main(["run", str(scenario_path), "--output", str(report_path)]), 0
             )
             report = json.loads(report_path.read_text(encoding="utf-8"))
-            self.assertEqual(report["schema_version"], 3)
+            self.assertEqual(report["schema_version"], 4)
 
     def test_schema_requires_explicit_opt_in_by_default(self):
         scenario = dict(MINIMAL_SCENARIO)
@@ -138,8 +138,8 @@ class ScenarioTests(unittest.TestCase):
             "partial_software_analogue",
         )
         self.assertEqual(
-            statuses["Bark contact links to the human CNS"],
-            "not_implemented",
+            statuses["Direct bark-to-CNS connection"],
+            "unsupported_not_modeled",
         )
         self.assertIn("no biological or CNS claim", inspiration["literal_scope"])
 

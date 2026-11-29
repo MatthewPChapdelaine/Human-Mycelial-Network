@@ -27,11 +27,13 @@ before interpreting the example or its results.
 
 ## Claim status
 
-| Original proposition | Repository status |
+| Revision 2 question | Repository status |
 |---|---|
-| Tree as network node | Partial software analogue only |
-| Tree as ad-hoc antenna | Not modeled |
-| Bark-to-CNS connection | Not modeled |
+| Trees hosting or powering sensor nodes | Engineering prior art identified in Revision 2; not reproduced or physically modeled here |
+| Tree-related antenna effects | Research hypothesis; not modeled. Measured link trials can be imported without treating them as proof |
+| Plant electrical signals and fungal networks | Not modeled; shared environmental drivers and null results matter |
+| Touch-to-device communication | Not implemented or tested here |
+| Direct bark-to-CNS connection | Unsupported; not modeled or proposed |
 | Global organic internet | Not modeled |
 
 ## What the simulator models
@@ -46,6 +48,9 @@ before interpreting the example or its results.
   human endpoints.
 - Versioned JSON scenarios, deterministic JSON reports, and undirected
   GraphML / paired CSV interchange.
+- Optional CSV link-trial calibration that records the dataset hash and
+  selected experimental condition, and uses only tested distances and
+  measured delivery, loss, and latency values.
 
 These are software abstractions. A simulated coverage value is only the
 fraction of opted-in endpoint-role nodes reached under the scenario's
@@ -100,8 +105,14 @@ tests/                  unit, integration, malformed-input, and scale checks
 attic/                  shelved Tk desktop interface (not packaged or supported)
 ```
 
-Scenario and report schema version is 3. Versions 1 and 2 are rejected
-explicitly. Development guidance is in [CONTRIBUTING.md](CONTRIBUTING.md).
+Scenario schema version 4 adds calibration provenance and continues to accept
+version 3 scenarios. Versions 1 and 2 are rejected. See the
+[measurement workflow](docs/measurement-workflow.md) for controlled
+comparisons, the CSV format, and calibration semantics. A blank
+[link-measurement template](examples/link-measurements-template.csv) is
+provided; it contains no fabricated measurements.
+
+Development guidance is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

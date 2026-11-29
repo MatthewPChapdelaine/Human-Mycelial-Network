@@ -2,8 +2,8 @@
 
 ## The question
 
-The [project brief](../Repo_Criticsms/Core_Inspiration.md) describes a
-course-inspired idea: trees as nodes that might
+The [Revision 2 brief](../Repo_Criticsms/Core_Inspiration_Revision_2.md)
+describes a course-inspired idea: trees as nodes that might
 relay information between people, with a much more speculative extension to
 human nervous-system connectivity. The brief itself recognizes that this
 interpretation is not scientifically established. This repository treats it
@@ -21,12 +21,14 @@ The software question is deliberately narrower:
 The project is a deliberately narrow interpretation of four ideas in the
 course-inspired brief:
 
-| Claim | Status |
+| Claim or research direction | Status |
 |---|---|
-| A tree is a network node | **Partial software analogue**: `tree_relay` is a role label on a graph vertex |
-| A tree can be an ad-hoc antenna | **Not implemented**: the links use abstract distance, latency, reliability, and loss |
-| Bark contact links to the human CNS | **Not implemented**: no person, body, nerve, sensor, transducer, or neural signal |
-| The network is global | **Not implemented**: every result is for a finite in-memory coordinate plane |
+| Trees hosting or powering sensor nodes | Revision 2 identifies prior engineering work; it is not independently reviewed or reproduced here. `tree_relay` remains a graph label. |
+| Tree-related antenna effects | A research hypothesis, not a simulator capability. Offline measured link trials can calibrate graph parameters, but do not validate an antenna explanation. |
+| Plant electrical activity and fungal networks | Not modeled. Correlation must be distinguished from propagation, information transfer, and shared environmental drivers. |
+| Touch-to-device communication | Not implemented or tested here. A device-mediated link is distinct from a direct biological or neural link. |
+| Direct bark-to-CNS connection | Unsupported by evidence available to this project; not modeled or proposed. |
+| Global organic internet | Not implemented; results remain finite graph simulations. |
 
 ## What "literal" means here
 
@@ -41,9 +43,10 @@ about trees, radio, fungi, or human physiology.
 Scenario nodes can be labeled `tree_relay` or `human_endpoint`. A relay is
 still just a graph vertex. A `human_endpoint` is a terminal participant: it
 can originate its own synthetic signal, but a signal received there is not
-forwarded through it. Link reliability, loss, latency, range, and node
-resource values are inputs chosen by the scenario author. They are not
-measurements of trees, radio propagation, biological processes, or people.
+forwarded through it. Link values may be scenario assumptions or may be
+imported from a documented packet-trial CSV using the calibration workflow.
+Calibration records its data hash and condition, uses observed values only,
+and does not establish that the experiment is valid or explain its results.
 
 The report's synthetic human-endpoint coverage is:
 
@@ -58,7 +61,8 @@ accessibility. With no opted-in endpoint nodes, reported coverage is `0.0`.
 - No CNS, neural, medical, or bioelectronic connection is modeled, built, or
   specified.
 - No sensor, transmitter, antenna, device, tree, person, or external network
-  is accessed or controlled.
+  is accessed or controlled. The optional calibration command only reads a
+  CSV and writes a scenario file.
 - No biological, physiological, or electromagnetic behavior is inferred from
   the graph's synthetic values.
 - No scenario result should be used to guide medical, emergency, or
@@ -83,6 +87,7 @@ This software project supplies none of that evidence.
   would need review before even a non-clinical field study?
 
 Until those questions have credible, independently reviewed evidence, tree
-relay and human endpoint roles remain fictional labels in a generic graph
-simulation. See the [evidence ledger](research-notes.md) and
+relay and human endpoint roles remain labels in a generic graph simulation.
+See the [evidence ledger](research-notes.md), the
+[measurement workflow](measurement-workflow.md), and
 [safety principles](ethics-and-safety.md).

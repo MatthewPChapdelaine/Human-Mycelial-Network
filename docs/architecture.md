@@ -43,20 +43,26 @@ graph reachability only, not a measurement of human or neural communication.
 | Local decision | `resolve_proposal` over an explicit eligible set | Distributed consensus, Byzantine tolerance, proposal lifecycle, governance |
 | Interchange | Undirected GraphML and paired node/edge CSV | CRS metadata, directed graphs, topology-specific extensions |
 
-Coordinates, resources, and link values are abstract and scenario-supplied.
-Reliability draws model independent delivery/drop outcomes; they are not
-calibrated from measured links. The simulator does not model biology, power,
-radio propagation, a physical mesh, sensors, actuators, CNS connections,
-real-time scheduling, concurrent signals, or human behavior. Simulated opt-in
-is not a consent mechanism.
+Coordinates, resources, and link values are scenario-supplied. Link values
+may be assumptions or be imported from a repeated-trial CSV. Calibration
+selects observed values at the furthest consecutive tested distance meeting a
+user-supplied threshold, and stores the source hash and condition in schema 4
+scenario metadata. It does not authenticate source data or validate an
+experiment. Reliability draws still model independent delivery/drop outcomes
+based on the configured empirical fraction. The simulator does not model
+biology, power, radio propagation, a physical mesh, sensors, actuators, CNS
+connections, weather, real-time scheduling, concurrent signals, or human
+behavior. Simulated opt-in is not a consent mechanism.
 
 ## Use and extension
 
 Run `PYTHONPATH=src python -m mycelial_network demo` for a built-in scenario or
 `PYTHONPATH=src python examples/civic_sensor_mesh.py` for an API example.
 The project's hypothesis and safety boundary are described in
-[core-inspiration.md](core-inspiration.md). Scenario and interchange formats
-are documented in [scenario-format.md](scenario-format.md).
+[core-inspiration.md](core-inspiration.md). The measured-data boundary and
+workflow are documented in [measurement-workflow.md](measurement-workflow.md).
+Scenario and interchange formats are documented in
+[scenario-format.md](scenario-format.md).
 
 Before any real-world integration, define threat boundaries, failure
 behavior, data retention, authorization, participant exit, and independent

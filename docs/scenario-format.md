@@ -3,13 +3,13 @@
 ## JSON scenarios
 
 Scenario files use UTF-8 JSON with a required integer `version`. The current
-schema version is `3`; versions 1 and 2 are rejected so node roles and their
-report semantics cannot be mistaken for older schemas. Unknown keys are
-rejected.
+schema version is `4`; version 3 scenarios remain supported. Versions 1 and 2
+are rejected so node roles and their report semantics cannot be mistaken for
+older schemas. Unknown keys are rejected.
 
 ```json
 {
-  "version": 3,
+  "version": 4,
   "seed": 12,
   "simulation": {"ticks": 3, "repair_cost": 0.1},
   "nodes": [
@@ -80,7 +80,7 @@ rejected.
   opaque strings. Proposals use bounded local voting only; votes from
   ineligible nodes are ignored.
 
-The report uses schema version 3. Signal deliveries include `tick`, `hops`,
+The report uses schema version 4. Signal deliveries include `tick`, `hops`,
 and `strength`; node role counts, resources, tick counts, repairs, and
 per-tick growth are also reported. For each signal,
 `synthetic_human_endpoint_coverage` is the fraction of opted-in
@@ -88,6 +88,58 @@ per-tick growth are also reported. For each signal,
 scenario's assumptions; it is not evidence of human or CNS communication.
 When no opted-in human endpoints exist, coverage is `0.0`. Do not put personal
 information, secrets, or operational alerts in scenario files.
+
+### Measurement calibration
+
+The `calibrate` command imports repeated link-trial observations into a new
+scenario. It writes version 4 and adds a `calibration` object containing the
+input CSV's SHA-256, the selected experimental condition, the reliability
+threshold, the simulation tick duration, calibrated-edge summaries, and any
+edges left uncalibrated. The report produced by `run` carries that provenance
+forward. The hash identifies the exact input file; it does not verify its
+source, quality, or scientific validity.
+
+```sh
+mycelial-network calibrate scenario.json measurements.csv \
+  --condition living_tree \
+  --minimum-reliability 0.95 \
+  --tick-duration-ms 1000 \
+  --output calibrated-scenario.json
+mycelial-network run calibrated-scenario.json
+```
+
+The CSV header must be exactly:
+
+```text
+source,target,condition,distance_m,attempts,successes,latency_ms,loss_fraction
+```
+
+Each row summarizes repeated trials for one endpoint pair, condition, and
+tested separation. `latency_ms` is the mean latency of successful deliveries;
+`loss_fraction` is a separately measured, normalized signal-strength loss,
+not packet-drop rate. Both fields must be blank when there were no successes.
+If multiple rows share a distance, attempts and successes are pooled and the
+two per-success metrics are weighted by successful deliveries.
+
+For each measured scenario edge, calibration selects the furthest consecutive
+tested distance whose empirical delivery fraction meets the threshold. It
+uses only metrics observed at that distance; a failed closer test stops the
+search, and no link metrics or tested distances are interpolated or
+extrapolated. The selected distance, delivery fraction, loss, and latency are
+copied into `max_distance`,
+`reliability`, `loss`, and `latency`. Latency is rounded up to whole
+simulation ticks using the explicitly supplied tick duration. Edges without a
+qualifying measurement remain unchanged and are listed as uncalibrated in the
+scenario metadata; they must not be interpreted as measured.
+
+The graph still assumes all separations up to `max_distance` are reachable and
+uses a fixed link profile throughout that range. Those in-range separations
+are not individually established by the imported measurements. The simulator
+does not model changing weather, interference, antenna physics, or
+distance-dependent signal quality. Use scenario coordinates in meters when
+comparing active-edge distances with calibrated meter values. Keep the
+original CSV with the output scenario so reviewers can inspect the hashed
+source data. Do not include personal or precise location data.
 
 ## GraphML
 

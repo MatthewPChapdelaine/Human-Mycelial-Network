@@ -11,7 +11,8 @@ from .consensus import resolve_proposal
 from .models import NODE_ROLES, NetworkNode, Signal
 from .simulation import NetworkSimulation
 
-SCENARIO_VERSION = 3
+SCENARIO_VERSION = 4
+SUPPORTED_SCENARIO_VERSIONS = (3, SCENARIO_VERSION)
 
 
 class ScenarioError(ValueError):
@@ -38,14 +39,16 @@ def validate_scenario(document: Any) -> dict[str, Any]:
     """Validate keys, types, references, and supported schema version."""
     root = _object(document, "scenario")
     _keys(root, {"version", "seed", "nodes", "edges", "simulation", "growth",
-                 "signals", "propagation", "proposals"},
+                 "signals", "propagation", "proposals", "calibration"},
           {"version", "nodes"}, "scenario")
     version = _integer(root["version"], "version", minimum=1)
-    if version != SCENARIO_VERSION:
+    if version not in SUPPORTED_SCENARIO_VERSIONS:
         raise ScenarioError(
-            f"unsupported scenario version {version}; supported version is "
-            f"{SCENARIO_VERSION}"
+            f"unsupported scenario version {version}; supported versions are "
+            f"{', '.join(map(str, SUPPORTED_SCENARIO_VERSIONS))}"
         )
+    if "calibration" in root and version < SCENARIO_VERSION:
+        raise ScenarioError("calibration metadata requires scenario version 4")
 
     seed = _integer(root.get("seed", 0), "seed")
     nodes_data = _array(root["nodes"], "nodes")
@@ -237,7 +240,7 @@ def validate_scenario(document: Any) -> dict[str, Any]:
                               minimum_exclusive=True, maximum=1),
         })
 
-    return {
+    result = {
         "version": version,
         "seed": seed,
         "nodes": nodes,
@@ -248,6 +251,11 @@ def validate_scenario(document: Any) -> dict[str, Any]:
         "propagation": propagation,
         "proposals": proposals,
     }
+    if "calibration" in root:
+        result["calibration"] = _validate_calibration(
+            root["calibration"], edges, nodes
+        )
+    return result
 
 
 def run_scenario(document: Any) -> dict[str, Any]:
@@ -344,7 +352,7 @@ def run_scenario(document: Any) -> dict[str, Any]:
         })
 
     components = _connected_components(network)
-    return {
+    report = {
         "schema_version": SCENARIO_VERSION,
         "seed": scenario["seed"],
         "core_inspiration": {
@@ -358,15 +366,23 @@ def run_scenario(document: Any) -> dict[str, Any]:
                     "status": "partial_software_analogue",
                 },
                 {
-                    "claim": "A tree can be an ad-hoc antenna",
-                    "status": "not_implemented",
+                    "claim": "Tree-related antenna effects",
+                    "status": "research_hypothesis_not_modeled",
                 },
                 {
-                    "claim": "Bark contact links to the human CNS",
-                    "status": "not_implemented",
+                    "claim": "Plant electrical signals and fungal networks",
+                    "status": "not_modeled",
                 },
                 {
-                    "claim": "The network is global",
+                    "claim": "Touch-to-device communication",
+                    "status": "not_implemented_or_tested",
+                },
+                {
+                    "claim": "Direct bark-to-CNS connection",
+                    "status": "unsupported_not_modeled",
+                },
+                {
+                    "claim": "Global organic internet",
                     "status": "not_implemented",
                 },
             ],
@@ -396,6 +412,163 @@ def run_scenario(document: Any) -> dict[str, Any]:
         },
         "signals": signal_reports,
         "proposals": proposal_reports,
+    }
+    if "calibration" in scenario:
+        report["calibration"] = scenario["calibration"]
+    return report
+
+
+def _validate_calibration(
+    value: Any,
+    edges: list[dict[str, Any]],
+    nodes: list[dict[str, Any]],
+) -> dict[str, Any]:
+    context = "calibration"
+    item = _object(value, context)
+    _keys(
+        item,
+        {
+            "dataset_sha256", "condition", "minimum_reliability",
+            "tick_duration_ms", "distance_rule", "calibrated_edges",
+            "uncalibrated_edges",
+        },
+        {
+            "dataset_sha256", "condition", "minimum_reliability",
+            "tick_duration_ms", "distance_rule", "calibrated_edges",
+            "uncalibrated_edges",
+        },
+        context,
+    )
+    digest = _string(item["dataset_sha256"], f"{context}.dataset_sha256")
+    if len(digest) != 64 or any(char not in "0123456789abcdef" for char in digest):
+        raise ScenarioError(f"{context}.dataset_sha256 must be a SHA-256 hex digest")
+    minimum_reliability = _number(
+        item["minimum_reliability"], f"{context}.minimum_reliability",
+        minimum=0, minimum_exclusive=True, maximum=1,
+    )
+    tick_duration_ms = _number(
+        item["tick_duration_ms"], f"{context}.tick_duration_ms",
+        minimum=0, minimum_exclusive=True,
+    )
+    node_ids = {node["id"] for node in nodes}
+    edge_map = {
+        frozenset((edge["source"], edge["target"])): edge for edge in edges
+    }
+    calibrated_data = _array(item["calibrated_edges"],
+                             f"{context}.calibrated_edges")
+    uncalibrated_data = _array(item["uncalibrated_edges"],
+                               f"{context}.uncalibrated_edges")
+    calibrated: list[dict[str, Any]] = []
+    seen: set[frozenset[str]] = set()
+    for index, value in enumerate(calibrated_data):
+        record_context = f"{context}.calibrated_edges[{index}]"
+        record = _object(value, record_context)
+        _keys(
+            record,
+            {
+                "source", "target", "distance_m", "attempts", "successes",
+                "latency_ms", "loss_fraction", "measurement_rows",
+            },
+            {
+                "source", "target", "distance_m", "attempts", "successes",
+                "latency_ms", "loss_fraction", "measurement_rows",
+            },
+            record_context,
+        )
+        source = _string(record["source"], f"{record_context}.source")
+        target = _string(record["target"], f"{record_context}.target")
+        pair = frozenset((source, target))
+        if source == target or source not in node_ids or target not in node_ids:
+            raise ScenarioError(f"{record_context} references invalid edge endpoints")
+        if pair not in edge_map or pair in seen:
+            raise ScenarioError(f"{record_context} references a missing or duplicate edge")
+        seen.add(pair)
+        distance = _number(record["distance_m"], f"{record_context}.distance_m",
+                           minimum=0)
+        attempts = _integer(record["attempts"], f"{record_context}.attempts",
+                            minimum=1)
+        successes = _integer(record["successes"], f"{record_context}.successes",
+                             minimum=1)
+        if successes > attempts:
+            raise ScenarioError(f"{record_context}.successes cannot exceed attempts")
+        latency_ms = _number(record["latency_ms"],
+                             f"{record_context}.latency_ms", minimum=0)
+        loss_fraction = _number(
+            record["loss_fraction"], f"{record_context}.loss_fraction",
+            minimum=0, maximum=1,
+        )
+        measurement_rows = _integer(
+            record["measurement_rows"], f"{record_context}.measurement_rows",
+            minimum=1,
+        )
+        edge = edge_map[pair]
+        try:
+            measured_reliability = successes / attempts
+        except OverflowError as error:
+            raise ScenarioError(f"{record_context} trial counts are too large") from error
+        latency_in_ticks = latency_ms / tick_duration_ms
+        if not math.isfinite(latency_in_ticks):
+            raise ScenarioError(f"{record_context} converted latency must be finite")
+        if (
+            edge["max_distance"] != distance
+            or not math.isclose(edge["reliability"], measured_reliability)
+            or not math.isclose(edge["loss"], loss_fraction)
+            or edge["latency"] != max(1, math.ceil(latency_in_ticks))
+        ):
+            raise ScenarioError(
+                f"{record_context} does not match the scenario edge parameters"
+            )
+        if measured_reliability < minimum_reliability:
+            raise ScenarioError(
+                f"{record_context} is below the calibration reliability threshold"
+            )
+        calibrated.append({
+            "source": source,
+            "target": target,
+            "distance_m": distance,
+            "attempts": attempts,
+            "successes": successes,
+            "latency_ms": latency_ms,
+            "loss_fraction": loss_fraction,
+            "measurement_rows": measurement_rows,
+        })
+
+    uncalibrated: list[dict[str, str]] = []
+    for index, value in enumerate(uncalibrated_data):
+        record_context = f"{context}.uncalibrated_edges[{index}]"
+        record = _object(value, record_context)
+        _keys(record, {"source", "target", "reason"},
+              {"source", "target", "reason"}, record_context)
+        source = _string(record["source"], f"{record_context}.source")
+        target = _string(record["target"], f"{record_context}.target")
+        pair = frozenset((source, target))
+        if (
+            source == target or source not in node_ids or target not in node_ids
+            or pair not in edge_map or pair in seen
+        ):
+            raise ScenarioError(
+                f"{record_context} references a missing, invalid, or duplicate edge"
+            )
+        seen.add(pair)
+        uncalibrated.append({
+            "source": source,
+            "target": target,
+            "reason": _string(record["reason"], f"{record_context}.reason"),
+        })
+    if seen != set(edge_map):
+        raise ScenarioError(
+            f"{context} must account for every scenario edge exactly once"
+        )
+
+    return {
+        "dataset_sha256": digest,
+        "condition": _string(item["condition"], f"{context}.condition"),
+        "minimum_reliability": minimum_reliability,
+        "tick_duration_ms": tick_duration_ms,
+        "distance_rule": _string(item["distance_rule"],
+                                 f"{context}.distance_rule"),
+        "calibrated_edges": calibrated,
+        "uncalibrated_edges": uncalibrated,
     }
 
 
