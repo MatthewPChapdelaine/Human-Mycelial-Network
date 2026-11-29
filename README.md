@@ -25,6 +25,15 @@ no network, sensor, actuator, biological, or medical-system I/O.
 Read [the core inspiration and research boundaries](docs/core-inspiration.md)
 before interpreting the example or its results.
 
+## Claim status
+
+| Original proposition | Repository status |
+|---|---|
+| Tree as network node | Partial software analogue only |
+| Tree as ad-hoc antenna | Not modeled |
+| Bark-to-CNS connection | Not modeled |
+| Global organic internet | Not modeled |
+
 ## What the simulator models
 
 - Explicitly opted-in graph nodes, with `generic`, `tree_relay`, and

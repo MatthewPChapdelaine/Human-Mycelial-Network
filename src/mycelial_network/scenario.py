@@ -347,6 +347,30 @@ def run_scenario(document: Any) -> dict[str, Any]:
     return {
         "schema_version": SCENARIO_VERSION,
         "seed": scenario["seed"],
+        "core_inspiration": {
+            "literal_scope": (
+                "explicit graph roles and simulated message delivery; "
+                "no biological or CNS claim"
+            ),
+            "claims": [
+                {
+                    "claim": "A tree is a network node",
+                    "status": "partial_software_analogue",
+                },
+                {
+                    "claim": "A tree can be an ad-hoc antenna",
+                    "status": "not_implemented",
+                },
+                {
+                    "claim": "Bark contact links to the human CNS",
+                    "status": "not_implemented",
+                },
+                {
+                    "claim": "The network is global",
+                    "status": "not_implemented",
+                },
+            ],
+        },
         "simulation": {
             "ticks_run": network.tick_count,
             "repaired_edge_count": repaired_edge_count,

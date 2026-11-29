@@ -16,6 +16,26 @@ The software question is deliberately narrower:
 > endpoints, what coverage and delivery times would follow from a stated set
 > of abstract graph assumptions?
 
+## Claim alignment
+
+The project is a deliberately narrow interpretation of four ideas in the
+course-inspired brief:
+
+| Claim | Status |
+|---|---|
+| A tree is a network node | **Partial software analogue**: `tree_relay` is a role label on a graph vertex |
+| A tree can be an ad-hoc antenna | **Not implemented**: the links use abstract distance, latency, reliability, and loss |
+| Bark contact links to the human CNS | **Not implemented**: no person, body, nerve, sensor, transducer, or neural signal |
+| The network is global | **Not implemented**: every result is for a finite in-memory coordinate plane |
+
+## What "literal" means here
+
+"Literal" means that scenario authors can explicitly use the two terminal role
+labels, run a delivery simulation, and inspect an output report. It does **not**
+mean that the software has reproduced the original biological or neurological
+vision. The claim is evaluated as a graph-design experiment, not as evidence
+about trees, radio, fungi, or human physiology.
+
 ## How the code represents the idea
 
 Scenario nodes can be labeled `tree_relay` or `human_endpoint`. A relay is

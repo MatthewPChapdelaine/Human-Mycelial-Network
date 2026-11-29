@@ -126,6 +126,23 @@ class ScenarioTests(unittest.TestCase):
         with self.assertRaisesRegex(ScenarioError, "unsupported scenario version 2"):
             validate_scenario(scenario)
 
+    def test_report_makes_core_inspiration_claim_scope_explicit(self):
+        report = run_scenario(MINIMAL_SCENARIO)
+        inspiration = report["core_inspiration"]
+        statuses = {
+            item["claim"]: item["status"]
+            for item in inspiration["claims"]
+        }
+        self.assertEqual(
+            statuses["A tree is a network node"],
+            "partial_software_analogue",
+        )
+        self.assertEqual(
+            statuses["Bark contact links to the human CNS"],
+            "not_implemented",
+        )
+        self.assertIn("no biological or CNS claim", inspiration["literal_scope"])
+
     def test_bundled_tree_relay_hypothesis_reports_synthetic_coverage(self):
         scenario_path = (
             Path(__file__).parent.parent
