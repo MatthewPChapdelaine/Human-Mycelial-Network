@@ -22,6 +22,16 @@ This project is exploratory. The principles below are design constraints for fur
 - `tree_relay` and `human_endpoint` are software labels only. The project does
   not model, build, or specify tree antennas, neural interfaces, CNS links, or
   medical devices.
+- The intended hand dock is a modem-mounted, non-invasive dry-touch or
+  mechanical human-computer interface. It must not puncture skin, deliver
+  electrical output to a participant, restrain the hand, or be described as
+  physiological sensing.
+- Any future participant-facing trial beyond ordinary, reviewed touch-interface
+  usability testing requires independent safety, ethics, privacy, accessibility,
+  and legal review.
+- The first tree-adjacent setup must not damage or materially burden the tree.
+  No drilling, cutting, implantation, bark removal, tight mounting, constricting
+  straps, or damaging adhesive is permitted.
 - Do not connect the simulation to biological materials, medical systems,
   public infrastructure, or actuators.
 - A “non-invasive” framing does not establish feasibility, safety, consent, or

@@ -15,7 +15,7 @@ requirements.
 | Tree-related antenna effects | Research lead; antenna behavior is not modeled | Primary paper and data, controlled living/dead/no-tree comparisons, independent replication |
 | Plant electrical signals | Biological observations are not modeled or imported | Defined signal metric, controls, environmental covariates, repeated observations, evidence separating correlation from propagation |
 | Fungal information transfer | Not modeled; no network capability inferred | Primary evidence for the specific claimed transfer mechanism in a real ecosystem |
-| Touch-to-device communication | Not implemented or tested here | Bench data for a named electronic channel; any human study requires independent review |
+| Non-invasive hand dock | Not implemented or tested here | Bench data for a named dry-touch or mechanical channel; participant-facing tests require independent review |
 | Direct bark-to-CNS communication | Unsupported and out of scope | Independent, reproducible evidence and relevant domain-specific safety and ethics review |
 
 ## Evidence review checklist

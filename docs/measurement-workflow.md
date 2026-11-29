@@ -22,9 +22,11 @@ instruments, model tree biology or antenna physics, or test a human interface.
    the original data; the link-calibration command does not adjust for weather
    or other covariates.
 4. **Touch-to-device link:** this is a separate electronics hypothesis.
-   There is no human-contact, body-channel, BCI, or CNS test in this
-   repository. Do not treat a successful device-mediated packet test as
-   evidence of a direct biological or neural channel.
+   The future target is a modem-mounted, non-invasive hand dock for deliberate
+   dry touch or mechanical input. There is no human-contact, physiological
+   sensing, body-channel, BCI, or CNS test in this repository. Do not treat a
+   successful touch input or device-mediated packet test as evidence of a
+   direct biological or neural channel.
 5. **Network simulation:** only after measurement review, import link trials
    for a selected condition. Treat the resulting simulation as a prediction
    conditional on the measurements and model assumptions, not as validation
@@ -90,8 +92,8 @@ The output scenario embeds the source CSV SHA-256, selected condition,
 threshold, tick duration, per-edge observation summaries, and an explicit
 list of edges that were not calibrated. Keep the CSV with the scenario: the
 hash is for traceability, not authentication or a substitute for source-data
-review. Version 3 scenarios remain loadable; calibration writes schema
-version 4.
+review. Versions 3 and 4 remain loadable; calibration writes schema
+version 5.
 
 ## Human and biological boundaries
 

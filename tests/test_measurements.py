@@ -57,7 +57,7 @@ class MeasurementCalibrationTests(unittest.TestCase):
             )
 
         edge = scenario["edges"][0]
-        self.assertEqual(scenario["version"], 4)
+        self.assertEqual(scenario["version"], 5)
         self.assertEqual(edge["max_distance"], 2)
         self.assertEqual(edge["reliability"], 0.95)
         self.assertAlmostEqual(edge["loss"], (0.1 * 10 + 0.3 * 9) / 19)
@@ -160,7 +160,7 @@ class MeasurementCalibrationTests(unittest.TestCase):
 
         report = run_scenario(calibrated)
         self.assertEqual(report["calibration"], calibrated["calibration"])
-        self.assertEqual(report["schema_version"], 4)
+        self.assertEqual(report["schema_version"], 5)
 
         invalid = json.loads(json.dumps(calibrated))
         invalid["edges"][0]["loss"] = 0.5
@@ -185,7 +185,7 @@ class MeasurementCalibrationTests(unittest.TestCase):
 
             self.assertEqual(result, 0)
             self.assertEqual(
-                json.loads(output_path.read_text(encoding="utf-8"))["version"], 4
+                json.loads(output_path.read_text(encoding="utf-8"))["version"], 5
             )
             self.assertEqual(
                 json.loads(scenario_path.read_text(encoding="utf-8"))["version"], 3

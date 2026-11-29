@@ -32,4 +32,6 @@ PYTHONPATH=src python -m mycelial_network demo
   graph algorithms.
 - Do not add biological procedures, hardware control, telemetry, or network
   access without a separately reviewed proposal and safety analysis.
+- Preserve the distinction between abstract graph roles, ordinary hand-touch
+  input, tree-side measurement, and conventional network transport.
 - Keep runtime dependencies at zero unless a concrete need is documented.

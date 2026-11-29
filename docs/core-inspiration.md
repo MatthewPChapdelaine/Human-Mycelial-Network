@@ -26,7 +26,7 @@ course-inspired brief:
 | Trees hosting or powering sensor nodes | Revision 2 identifies prior engineering work; it is not independently reviewed or reproduced here. `tree_relay` remains a graph label. |
 | Tree-related antenna effects | A research hypothesis, not a simulator capability. Offline measured link trials can calibrate graph parameters, but do not validate an antenna explanation. |
 | Plant electrical activity and fungal networks | Not modeled. Correlation must be distinguished from propagation, information transfer, and shared environmental drivers. |
-| Touch-to-device communication | Not implemented or tested here. A device-mediated link is distinct from a direct biological or neural link. |
+| Non-invasive modem-mounted hand dock | Target interface for future work; ordinary dry or capacitive touch is not implemented or tested here. It is distinct from physiological, neural, or CNS sensing. |
 | Direct bark-to-CNS connection | Unsupported by evidence available to this project; not modeled or proposed. |
 | Global organic internet | Not implemented; results remain finite graph simulations. |
 
@@ -60,6 +60,9 @@ accessibility. With no opted-in endpoint nodes, reported coverage is `0.0`.
 
 - No CNS, neural, medical, or bioelectronic connection is modeled, built, or
   specified.
+- No non-invasive hand-dock hardware is built or controlled by this repository.
+  Future dry touch or mechanical interaction would be a human-computer
+  interface, not proof of physiological sensing.
 - No sensor, transmitter, antenna, device, tree, person, or external network
   is accessed or controlled. The optional calibration command only reads a
   CSV and writes a scenario file.

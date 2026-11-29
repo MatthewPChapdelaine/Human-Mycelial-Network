@@ -3,13 +3,13 @@
 ## JSON scenarios
 
 Scenario files use UTF-8 JSON with a required integer `version`. The current
-schema version is `4`; version 3 scenarios remain supported. Versions 1 and 2
+schema version is `5`; versions 3 and 4 remain supported. Versions 1 and 2
 are rejected so node roles and their report semantics cannot be mistaken for
 older schemas. Unknown keys are rejected.
 
 ```json
 {
-  "version": 4,
+  "version": 5,
   "seed": 12,
   "simulation": {"ticks": 3, "repair_cost": 0.1},
   "nodes": [
@@ -80,7 +80,7 @@ older schemas. Unknown keys are rejected.
   opaque strings. Proposals use bounded local voting only; votes from
   ineligible nodes are ignored.
 
-The report uses schema version 4. Signal deliveries include `tick`, `hops`,
+The report uses schema version 5. Signal deliveries include `tick`, `hops`,
 and `strength`; node role counts, resources, tick counts, repairs, and
 per-tick growth are also reported. For each signal,
 `synthetic_human_endpoint_coverage` is the fraction of opted-in
@@ -92,7 +92,7 @@ information, secrets, or operational alerts in scenario files.
 ### Measurement calibration
 
 The `calibrate` command imports repeated link-trial observations into a new
-scenario. It writes version 4 and adds a `calibration` object containing the
+scenario. It writes version 5 and adds a `calibration` object containing the
 input CSV's SHA-256, the selected experimental condition, the reliability
 threshold, the simulation tick duration, calibrated-edge summaries, and any
 edges left uncalibrated. The report produced by `run` carries that provenance
@@ -140,6 +140,33 @@ distance-dependent signal quality. Use scenario coordinates in meters when
 comparing active-edge distances with calibrated meter values. Keep the
 original CSV with the output scenario so reviewers can inspect the hashed
 source data. Do not include personal or precise location data.
+
+## Evidence observations
+
+Schema version 5 optionally accepts an `observations` array. Each record is
+offline metadata, not a measurement or hardware driver. Required fields are:
+
+- `observation_id`: non-identifying unique identifier
+- `source_component`: `living_tree`, `tree_side_front_end`,
+  `modem_gateway`, `hand_dock`, `conventional_network`, or `integrated_path`
+- `measurement_category`: plain-language name for what was measured
+- `evidence_status`: `concept`, `hypothesis`, `simulated`, `bench_tested`,
+  `field_observed`, or `independently_replicated`
+- `timestamp`: timestamp text
+- `timestamp_basis`: `UTC` or a clearly stated relative-time basis
+- `units`: unit or `unitless`
+- `measurement_definition`: exact measured quantity or operation
+- `instrument_id`: non-identifying instrument name or identifier
+- `calibration_status`: calibration state
+- `experimental_condition`: declared active condition
+
+Optional fields include `control_condition`, `attempts`, `successes`,
+`environmental_covariates`, `uncertainty`, `limitations`, and `source_hash`.
+The source hash is a SHA-256 traceability value, not proof of authenticity.
+Unknown keys are rejected. Scenarios must not contain personal information,
+raw biometric data, precise coordinates, secrets, or fabricated field values.
+Synthetic examples must use `evidence_status: "simulated"` and, where useful,
+include an explicit null or failed result.
 
 ## GraphML
 

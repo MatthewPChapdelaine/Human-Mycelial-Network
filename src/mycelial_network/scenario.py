@@ -11,8 +11,24 @@ from .consensus import resolve_proposal
 from .models import NODE_ROLES, NetworkNode, Signal
 from .simulation import NetworkSimulation
 
-SCENARIO_VERSION = 4
-SUPPORTED_SCENARIO_VERSIONS = (3, SCENARIO_VERSION)
+SCENARIO_VERSION = 5
+SUPPORTED_SCENARIO_VERSIONS = (3, 4, SCENARIO_VERSION)
+EVIDENCE_STATUSES = (
+    "concept",
+    "hypothesis",
+    "simulated",
+    "bench_tested",
+    "field_observed",
+    "independently_replicated",
+)
+SOURCE_COMPONENTS = (
+    "living_tree",
+    "tree_side_front_end",
+    "modem_gateway",
+    "hand_dock",
+    "conventional_network",
+    "integrated_path",
+)
 
 
 class ScenarioError(ValueError):
@@ -39,7 +55,8 @@ def validate_scenario(document: Any) -> dict[str, Any]:
     """Validate keys, types, references, and supported schema version."""
     root = _object(document, "scenario")
     _keys(root, {"version", "seed", "nodes", "edges", "simulation", "growth",
-                 "signals", "propagation", "proposals", "calibration"},
+                 "signals", "propagation", "proposals", "calibration",
+                 "observations"},
           {"version", "nodes"}, "scenario")
     version = _integer(root["version"], "version", minimum=1)
     if version not in SUPPORTED_SCENARIO_VERSIONS:
@@ -47,8 +64,10 @@ def validate_scenario(document: Any) -> dict[str, Any]:
             f"unsupported scenario version {version}; supported versions are "
             f"{', '.join(map(str, SUPPORTED_SCENARIO_VERSIONS))}"
         )
-    if "calibration" in root and version < SCENARIO_VERSION:
-        raise ScenarioError("calibration metadata requires scenario version 4")
+    if "calibration" in root and version < 5:
+        raise ScenarioError("calibration metadata requires scenario version 5")
+    if "observations" in root and version < 5:
+        raise ScenarioError("observation metadata requires scenario version 5")
 
     seed = _integer(root.get("seed", 0), "seed")
     nodes_data = _array(root["nodes"], "nodes")
@@ -255,6 +274,8 @@ def validate_scenario(document: Any) -> dict[str, Any]:
         result["calibration"] = _validate_calibration(
             root["calibration"], edges, nodes
         )
+    if "observations" in root:
+        result["observations"] = _validate_observations(root["observations"])
     return result
 
 
@@ -374,8 +395,8 @@ def run_scenario(document: Any) -> dict[str, Any]:
                     "status": "not_modeled",
                 },
                 {
-                    "claim": "Touch-to-device communication",
-                    "status": "not_implemented_or_tested",
+                    "claim": "Non-invasive modem-mounted hand dock",
+                    "status": "future_interface_not_implemented_or_tested",
                 },
                 {
                     "claim": "Direct bark-to-CNS connection",
@@ -415,7 +436,146 @@ def run_scenario(document: Any) -> dict[str, Any]:
     }
     if "calibration" in scenario:
         report["calibration"] = scenario["calibration"]
+    if "observations" in scenario:
+        report["observations"] = scenario["observations"]
     return report
+
+
+def _validate_observations(value: Any) -> list[dict[str, Any]]:
+    context = "observations"
+    records = _array(value, context)
+    validated: list[dict[str, Any]] = []
+    identifiers: set[str] = set()
+    for index, raw in enumerate(records):
+        record_context = f"{context}[{index}]"
+        item = _object(raw, record_context)
+        _keys(
+            item,
+            {
+                "observation_id", "source_component", "measurement_category",
+                "evidence_status", "timestamp", "timestamp_basis",
+                "units", "measurement_definition", "instrument_id",
+                "calibration_status", "experimental_condition",
+                "control_condition", "attempts", "successes",
+                "environmental_covariates", "uncertainty", "limitations",
+                "source_hash",
+            },
+            {
+                "observation_id", "source_component", "measurement_category",
+                "evidence_status", "timestamp", "timestamp_basis",
+                "units", "measurement_definition", "instrument_id",
+                "calibration_status", "experimental_condition",
+            },
+            record_context,
+        )
+        observation_id = _string(
+            item["observation_id"], f"{record_context}.observation_id"
+        )
+        if observation_id in identifiers:
+            raise ScenarioError(
+                f"{record_context}.observation_id duplicates {observation_id!r}"
+            )
+        identifiers.add(observation_id)
+        source_component = _string(
+            item["source_component"], f"{record_context}.source_component"
+        )
+        if source_component not in SOURCE_COMPONENTS:
+            raise ScenarioError(
+                f"{record_context}.source_component must be one of "
+                f"{', '.join(SOURCE_COMPONENTS)}"
+            )
+        evidence_status = _string(
+            item["evidence_status"], f"{record_context}.evidence_status"
+        )
+        if evidence_status not in EVIDENCE_STATUSES:
+            raise ScenarioError(
+                f"{record_context}.evidence_status must be one of "
+                f"{', '.join(EVIDENCE_STATUSES)}"
+            )
+        attempts = item.get("attempts")
+        successes = item.get("successes")
+        if attempts is not None:
+            attempts = _integer(
+                attempts, f"{record_context}.attempts", minimum=0
+            )
+        if successes is not None:
+            successes = _integer(
+                successes, f"{record_context}.successes", minimum=0
+            )
+        if attempts is not None and successes is not None and successes > attempts:
+            raise ScenarioError(
+                f"{record_context}.successes cannot exceed attempts"
+            )
+        covariates = item.get("environmental_covariates", {})
+        covariates = _object(
+            covariates, f"{record_context}.environmental_covariates"
+        )
+        source_hash = item.get("source_hash")
+        if source_hash is not None:
+            source_hash = _string(
+                source_hash, f"{record_context}.source_hash"
+            )
+            if len(source_hash) != 64 or any(
+                char not in "0123456789abcdef" for char in source_hash
+            ):
+                raise ScenarioError(
+                    f"{record_context}.source_hash must be a SHA-256 hex digest"
+                )
+        record = {
+            "observation_id": observation_id,
+            "source_component": source_component,
+            "measurement_category": _string(
+                item["measurement_category"],
+                f"{record_context}.measurement_category",
+            ),
+            "evidence_status": evidence_status,
+            "timestamp": _string(
+                item["timestamp"], f"{record_context}.timestamp"
+            ),
+            "timestamp_basis": _string(
+                item["timestamp_basis"], f"{record_context}.timestamp_basis"
+            ),
+            "units": _string(item["units"], f"{record_context}.units"),
+            "measurement_definition": _string(
+                item["measurement_definition"],
+                f"{record_context}.measurement_definition",
+            ),
+            "instrument_id": _string(
+                item["instrument_id"], f"{record_context}.instrument_id"
+            ),
+            "calibration_status": _string(
+                item["calibration_status"],
+                f"{record_context}.calibration_status",
+            ),
+            "experimental_condition": _string(
+                item["experimental_condition"],
+                f"{record_context}.experimental_condition",
+            ),
+            "control_condition": _string(
+                item.get("control_condition", ""),
+                f"{record_context}.control_condition",
+                allow_empty=True,
+            ),
+            "environmental_covariates": covariates,
+            "uncertainty": _string(
+                item.get("uncertainty", ""),
+                f"{record_context}.uncertainty",
+                allow_empty=True,
+            ),
+            "limitations": _string(
+                item.get("limitations", ""),
+                f"{record_context}.limitations",
+                allow_empty=True,
+            ),
+        }
+        if attempts is not None:
+            record["attempts"] = attempts
+        if successes is not None:
+            record["successes"] = successes
+        if source_hash is not None:
+            record["source_hash"] = source_hash
+        validated.append(record)
+    return validated
 
 
 def _validate_calibration(

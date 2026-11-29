@@ -46,7 +46,7 @@ graph reachability only, not a measurement of human or neural communication.
 Coordinates, resources, and link values are scenario-supplied. Link values
 may be assumptions or be imported from a repeated-trial CSV. Calibration
 selects observed values at the furthest consecutive tested distance meeting a
-user-supplied threshold, and stores the source hash and condition in schema 4
+user-supplied threshold, and stores the source hash and condition in schema 5
 scenario metadata. It does not authenticate source data or validate an
 experiment. Reliability draws still model independent delivery/drop outcomes
 based on the configured empirical fraction. The simulator does not model

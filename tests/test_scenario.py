@@ -27,6 +27,74 @@ MINIMAL_SCENARIO = {
 
 
 class ScenarioTests(unittest.TestCase):
+    def test_v5_observation_metadata_is_validated_and_reported(self):
+        scenario = {
+            "version": 5,
+            "nodes": [
+                {
+                    "id": "test-front-end",
+                    "x": 0,
+                    "y": 0,
+                    "opted_in": True,
+                }
+            ],
+            "observations": [
+                {
+                    "observation_id": "simulated-null-001",
+                    "source_component": "modem_gateway",
+                    "measurement_category": "synthetic touch detection",
+                    "evidence_status": "simulated",
+                    "timestamp": "relative-t0",
+                    "timestamp_basis": "relative to fixture activation",
+                    "units": "count",
+                    "measurement_definition": "number of dock detections",
+                    "instrument_id": "offline-mock-1",
+                    "calibration_status": "not applicable",
+                    "experimental_condition": "simulated no-input",
+                    "control_condition": "simulated touch",
+                    "attempts": 10,
+                    "successes": 0,
+                    "environmental_covariates": {"fixture": "isolated"},
+                    "uncertainty": "synthetic result",
+                    "limitations": "does not test physical hardware",
+                }
+            ],
+        }
+        report = run_scenario(scenario)
+        self.assertEqual(report["schema_version"], 5)
+        self.assertEqual(
+            report["observations"][0]["evidence_status"], "simulated"
+        )
+        self.assertEqual(report["observations"][0]["successes"], 0)
+
+    def test_v5_observation_metadata_rejects_malformed_data(self):
+        scenario = {
+            "version": 5,
+            "nodes": [{"id": "n", "x": 0, "y": 0}],
+            "observations": [
+                {
+                    "observation_id": "bad-evidence",
+                    "source_component": "hand_dock",
+                    "measurement_category": "test",
+                    "evidence_status": "measured",
+                    "timestamp": "2026-01-01T00:00:00Z",
+                    "timestamp_basis": "UTC",
+                    "units": "unitless",
+                    "measurement_definition": "mock detection",
+                    "instrument_id": "mock",
+                    "calibration_status": "uncalibrated",
+                    "experimental_condition": "touch",
+                }
+            ],
+        }
+        with self.assertRaisesRegex(ScenarioError, "evidence_status"):
+            validate_scenario(scenario)
+
+    def test_v4_calibration_scenario_remains_supported(self):
+        scenario = json.loads(json.dumps(MINIMAL_SCENARIO))
+        scenario["version"] = 4
+        self.assertEqual(validate_scenario(scenario)["version"], 4)
+
     def test_run_report_is_reproducible_and_contains_connectivity(self):
         first = run_scenario(MINIMAL_SCENARIO)
         second = run_scenario(MINIMAL_SCENARIO)
@@ -73,7 +141,7 @@ class ScenarioTests(unittest.TestCase):
                 main(["run", str(scenario_path), "--output", str(report_path)]), 0
             )
             report = json.loads(report_path.read_text(encoding="utf-8"))
-            self.assertEqual(report["schema_version"], 4)
+            self.assertEqual(report["schema_version"], 5)
 
     def test_schema_requires_explicit_opt_in_by_default(self):
         scenario = dict(MINIMAL_SCENARIO)
