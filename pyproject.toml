@@ -1,21 +1,20 @@
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "mycelial-network"
-version = "0.1.0"
-description = "A small, consent-gated simulation of resilient community networks"
+version = "0.2.0"
+description = "A deterministic tick-based community network graph simulator"
 requires-python = ">=3.10"
 readme = "README.md"
-license = { file = "LICENSE" }
+license = "GPL-3.0-or-later"
+keywords = ["network-simulation", "graph", "simulation", "consent"]
+authors = [{ name = "Human Mycelial Network contributors" }]
 classifiers = [
     "Development Status :: 3 - Alpha",
-    "Environment :: Console",
-    "Environment :: X11 Applications",
     "Intended Audience :: Science/Research",
-    "License :: OSI Approved :: GNU General Public License v3 or later (GPLv3+)",
-    "Operating System :: POSIX :: Linux",
+    "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
@@ -23,12 +22,16 @@ classifiers = [
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
     "Programming Language :: Python :: 3.15",
-    "Topic :: Scientific/Engineering :: Artificial Life",
+    "Topic :: Scientific/Engineering :: Mathematics",
 ]
+
+[project.urls]
+Repository = "https://github.com/MatthewPChapdelaine/Human-Mycelial-Network"
+Issues = "https://github.com/MatthewPChapdelaine/Human-Mycelial-Network/issues"
+Documentation = "https://github.com/MatthewPChapdelaine/Human-Mycelial-Network/tree/main/docs"
 
 [project.scripts]
 mycelial-network = "mycelial_network.__main__:main"
-mycelial-network-desktop = "mycelial_network.desktop:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}

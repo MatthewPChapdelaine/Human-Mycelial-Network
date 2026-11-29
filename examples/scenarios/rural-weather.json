@@ -1,12 +1,16 @@
 {
-  "version": 1,
+  "version": 2,
   "seed": 24,
+  "simulation": {
+    "ticks": 3,
+    "repair_cost": 0.1
+  },
   "nodes": [
-    {"id": "town-hall", "x": 0, "y": 0, "resource": 0.7},
-    {"id": "clinic", "x": 1, "y": 0, "resource": 0.7},
-    {"id": "library", "x": 1, "y": 1, "resource": 0.7},
-    {"id": "weather-post", "x": 2, "y": 1, "resource": 0.7},
-    {"id": "farm-coop", "x": 3, "y": 1, "resource": 0.7},
+    {"id": "town-hall", "x": 0, "y": 0, "resource": 0.7, "opted_in": true},
+    {"id": "clinic", "x": 1, "y": 0, "resource": 0.7, "opted_in": true},
+    {"id": "library", "x": 1, "y": 1, "resource": 0.7, "opted_in": true},
+    {"id": "weather-post", "x": 2, "y": 1, "resource": 0.7, "opted_in": true},
+    {"id": "farm-coop", "x": 3, "y": 1, "resource": 0.7, "opted_in": true},
     {
       "id": "private-home",
       "x": 2,

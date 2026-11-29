@@ -1,4 +1,4 @@
-"""Optional Tk desktop interface for local scenario work."""
+"""Archived Tk desktop interface retained for reference."""
 
 from __future__ import annotations
 
@@ -7,7 +7,9 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from .scenario import ScenarioError, demo_scenario, load_scenario, run_scenario
+from mycelial_network.scenario import (
+    ScenarioError, demo_scenario, load_scenario, run_scenario,
+)
 
 
 class DesktopApplication:
@@ -102,7 +104,7 @@ class DesktopApplication:
             row=4, column=0, sticky="w", pady=(8, 0)
         )
         self._show_report({
-            "message": "Choose a version 1 scenario JSON file, or run the built-in demo."
+            "message": "Choose a version 2 scenario JSON file, or run the built-in demo."
         })
 
     def open_scenario(self) -> None:

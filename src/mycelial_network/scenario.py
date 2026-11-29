@@ -11,7 +11,7 @@ from .consensus import resolve_proposal
 from .models import NetworkNode, Signal
 from .simulation import NetworkSimulation
 
-SCENARIO_VERSION = 1
+SCENARIO_VERSION = 2
 
 
 class ScenarioError(ValueError):
@@ -23,7 +23,7 @@ def load_scenario(path: str | Path) -> dict[str, Any]:
     scenario_path = Path(path)
     try:
         raw = scenario_path.read_text(encoding="utf-8")
-    except OSError as error:
+    except (OSError, UnicodeError) as error:
         raise ScenarioError(f"cannot read {scenario_path}: {error}") from error
     try:
         document = json.loads(raw)
@@ -37,8 +37,9 @@ def load_scenario(path: str | Path) -> dict[str, Any]:
 def validate_scenario(document: Any) -> dict[str, Any]:
     """Validate keys, types, references, and supported schema version."""
     root = _object(document, "scenario")
-    _keys(root, {"version", "seed", "nodes", "edges", "growth", "signals",
-                 "propagation", "proposals"}, {"version", "nodes"}, "scenario")
+    _keys(root, {"version", "seed", "nodes", "edges", "simulation", "growth",
+                 "signals", "propagation", "proposals"},
+          {"version", "nodes"}, "scenario")
     version = _integer(root["version"], "version", minimum=1)
     if version != SCENARIO_VERSION:
         raise ScenarioError(
@@ -53,7 +54,8 @@ def validate_scenario(document: Any) -> dict[str, Any]:
     for index, value in enumerate(nodes_data):
         context = f"nodes[{index}]"
         item = _object(value, context)
-        _keys(item, {"id", "x", "y", "resource", "opted_in"},
+        _keys(item, {"id", "x", "y", "resource", "opted_in",
+                     "resource_capacity", "regeneration_rate"},
               {"id", "x", "y"}, context)
         node_id = _string(item["id"], f"{context}.id")
         if node_id in node_ids:
@@ -65,9 +67,21 @@ def validate_scenario(document: Any) -> dict[str, Any]:
             "y": _number(item["y"], f"{context}.y"),
             "resource": _number(item.get("resource", 1.0), f"{context}.resource",
                                 minimum=0),
-            "opted_in": _boolean(item.get("opted_in", True),
+            "opted_in": _boolean(item.get("opted_in", False),
                                   f"{context}.opted_in"),
+            "resource_capacity": _number(
+                item.get("resource_capacity", 1.0),
+                f"{context}.resource_capacity", minimum=0,
+            ),
+            "regeneration_rate": _number(
+                item.get("regeneration_rate", 0.1),
+                f"{context}.regeneration_rate", minimum=0,
+            ),
         })
+        if nodes[-1]["resource"] > nodes[-1]["resource_capacity"]:
+            raise ScenarioError(
+                f"{context}.resource_capacity must be at least resource"
+            )
 
     edges_data = _array(root.get("edges", []), "edges")
     edges: list[dict[str, Any]] = []
@@ -75,7 +89,8 @@ def validate_scenario(document: Any) -> dict[str, Any]:
     for index, value in enumerate(edges_data):
         context = f"edges[{index}]"
         item = _object(value, context)
-        _keys(item, {"source", "target", "max_distance", "consent_required"},
+        _keys(item, {"source", "target", "max_distance", "consent_required",
+                     "reliability", "loss", "latency", "broken"},
               {"source", "target", "max_distance"}, context)
         source = _string(item["source"], f"{context}.source")
         target = _string(item["target"], f"{context}.target")
@@ -94,17 +109,40 @@ def validate_scenario(document: Any) -> dict[str, Any]:
                                      f"{context}.max_distance", minimum=0),
             "consent_required": _boolean(item.get("consent_required", True),
                                           f"{context}.consent_required"),
+            "reliability": _number(item.get("reliability", 1.0),
+                                   f"{context}.reliability",
+                                   minimum=0, maximum=1),
+            "loss": _number(item.get("loss", 0.0), f"{context}.loss",
+                            minimum=0, maximum=1),
+            "latency": _integer(item.get("latency", 1),
+                                f"{context}.latency", minimum=1),
+            "broken": _boolean(item.get("broken", False), f"{context}.broken"),
         })
 
+    simulation_data = _object(root.get("simulation", {}), "simulation")
+    _keys(simulation_data, {"ticks", "repair_cost"}, set(), "simulation")
+    simulation = {
+        "ticks": _integer(simulation_data.get("ticks", 1), "simulation.ticks",
+                          minimum=0),
+        "repair_cost": _number(simulation_data.get("repair_cost", 0.1),
+                               "simulation.repair_cost", minimum=0),
+    }
+
     growth_data = _object(root.get("growth", {}), "growth")
-    _keys(growth_data, {"radius", "resource_cost", "max_new_edges"}, set(),
-          "growth")
+    _keys(growth_data, {"radius", "resource_cost", "max_new_edges",
+                        "reliability", "loss", "latency"}, set(), "growth")
     growth = {
         "radius": _number(growth_data.get("radius", 1.0), "growth.radius",
                           minimum=0),
         "resource_cost": _number(growth_data.get("resource_cost", 0.1),
                                  "growth.resource_cost", minimum=0),
         "max_new_edges": growth_data.get("max_new_edges"),
+        "reliability": _number(growth_data.get("reliability", 1.0),
+                               "growth.reliability", minimum=0, maximum=1),
+        "loss": _number(growth_data.get("loss", 0.0), "growth.loss",
+                        minimum=0, maximum=1),
+        "latency": _integer(growth_data.get("latency", 1),
+                            "growth.latency", minimum=1),
     }
     if growth["max_new_edges"] is not None:
         growth["max_new_edges"] = _integer(
@@ -112,8 +150,8 @@ def validate_scenario(document: Any) -> dict[str, Any]:
         )
 
     propagation_data = _object(root.get("propagation", {}), "propagation")
-    _keys(propagation_data, {"decay", "min_strength", "max_hops"}, set(),
-          "propagation")
+    _keys(propagation_data, {"decay", "min_strength", "max_hops", "max_ticks"},
+          set(), "propagation")
     propagation = {
         "decay": _number(propagation_data.get("decay", 0.2),
                          "propagation.decay", minimum=0, maximum=1),
@@ -122,6 +160,8 @@ def validate_scenario(document: Any) -> dict[str, Any]:
                                 maximum=1),
         "max_hops": _integer(propagation_data.get("max_hops", 10),
                              "propagation.max_hops", minimum=0),
+        "max_ticks": _integer(propagation_data.get("max_ticks", 10),
+                              "propagation.max_ticks", minimum=0),
     }
 
     signals_data = _array(root.get("signals", []), "signals")
@@ -196,6 +236,7 @@ def validate_scenario(document: Any) -> dict[str, Any]:
         "seed": seed,
         "nodes": nodes,
         "edges": edges,
+        "simulation": simulation,
         "growth": growth,
         "signals": signals,
         "propagation": propagation,
@@ -208,18 +249,43 @@ def run_scenario(document: Any) -> dict[str, Any]:
     scenario = validate_scenario(document)
     network = NetworkSimulation(seed=scenario["seed"])
     for item in scenario["nodes"]:
-        network.add_node(NetworkNode(
-            item["id"], item["x"], item["y"], item["resource"],
-            item["opted_in"],
-        ))
+        network.add_node(NetworkNode(**{
+            "node_id": item["id"],
+            "x": item["x"],
+            "y": item["y"],
+            "resource": item["resource"],
+            "opted_in": item["opted_in"],
+            "resource_capacity": item["resource_capacity"],
+            "regeneration_rate": item["regeneration_rate"],
+        }))
     for item in scenario["edges"]:
         network.connect(
             item["source"],
             item["target"],
             max_distance=item["max_distance"],
             consent_required=item["consent_required"],
+            reliability=item["reliability"],
+            loss=item["loss"],
+            latency=item["latency"],
         )
-    grown_edges = network.grow(**scenario["growth"])
+        if item["broken"]:
+            network.break_edge(item["source"], item["target"])
+    growth_events = []
+    repaired_edge_count = 0
+    for _ in range(scenario["simulation"]["ticks"]):
+        repaired = network.advance_tick(
+            repair_cost=scenario["simulation"]["repair_cost"]
+        )
+        repaired_edge_count += len(repaired)
+        grown_edges = network.grow(**scenario["growth"])
+        growth_events.extend(
+            {
+                "tick": network.tick_count,
+                "source": edge.source,
+                "target": edge.target,
+            }
+            for edge in grown_edges
+        )
     active_edges = network.active_edges()
     signal_reports = []
     for item in scenario["signals"]:
@@ -235,6 +301,7 @@ def run_scenario(document: Any) -> dict[str, Any]:
                     "node_id": delivery.node_id,
                     "hops": delivery.hops,
                     "strength": delivery.strength,
+                    "tick": delivery.tick,
                 }
                 for delivery in deliveries
             ],
@@ -258,21 +325,26 @@ def run_scenario(document: Any) -> dict[str, Any]:
 
     components = _connected_components(network)
     return {
-        "schema_version": 1,
+        "schema_version": SCENARIO_VERSION,
         "seed": scenario["seed"],
+        "simulation": {
+            "ticks_run": network.tick_count,
+            "repaired_edge_count": repaired_edge_count,
+        },
         "network": {
             "node_count": len(network.nodes),
             "edge_count": len(network.edges),
             "active_edge_count": len(active_edges),
             "component_count": len(components),
             "components": components,
+            "resources": {
+                node_id: network.nodes[node_id].resource
+                for node_id in sorted(network.nodes)
+            },
         },
         "growth": {
-            "new_edge_count": len(grown_edges),
-            "new_edges": [
-                {"source": edge.source, "target": edge.target}
-                for edge in grown_edges
-            ],
+            "new_edge_count": len(growth_events),
+            "new_edges": growth_events,
         },
         "signals": signal_reports,
         "proposals": proposal_reports,
@@ -354,7 +426,10 @@ def _number(
 ) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ScenarioError(f"{context} must be a number")
-    result = float(value)
+    try:
+        result = float(value)
+    except OverflowError as error:
+        raise ScenarioError(f"{context} must be finite") from error
     if not math.isfinite(result):
         raise ScenarioError(f"{context} must be finite")
     if minimum is not None and (
@@ -373,11 +448,16 @@ def demo_scenario() -> dict[str, Any]:
         "version": SCENARIO_VERSION,
         "seed": 7,
         "nodes": [
-            {"id": "library", "x": 0, "y": 0, "resource": 0.8},
-            {"id": "clinic", "x": 1, "y": 0, "resource": 0.8},
-            {"id": "hall", "x": 2, "y": 0, "resource": 0.8},
-            {"id": "farm", "x": 3, "y": 0, "resource": 0.8},
+            {"id": "library", "x": 0, "y": 0, "resource": 0.8,
+             "opted_in": True},
+            {"id": "clinic", "x": 1, "y": 0, "resource": 0.8,
+             "opted_in": True},
+            {"id": "hall", "x": 2, "y": 0, "resource": 0.8,
+             "opted_in": True},
+            {"id": "farm", "x": 3, "y": 0, "resource": 0.8,
+             "opted_in": True},
         ],
+        "simulation": {"ticks": 3, "repair_cost": 0.1},
         "growth": {"radius": 1.1, "resource_cost": 0.1},
         "signals": [
             {

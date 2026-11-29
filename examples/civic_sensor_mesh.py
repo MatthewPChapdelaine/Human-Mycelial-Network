@@ -15,9 +15,13 @@ def main() -> None:
     ]
     for node_id, x, y in places:
         network.add_node(
-            NetworkNode(node_id, x, y, resource=0.7, opted_in=node_id != "private-home")
+            NetworkNode(
+                node_id, x, y, resource=0.7,
+                opted_in=node_id != "private-home",
+            )
         )
 
+    network.advance_tick()
     network.grow(radius=1.5, resource_cost=0.1)
     result = network.propagate(
         Signal("frost-watch", "weather-post", "simulated frost threshold"),
@@ -26,7 +30,7 @@ def main() -> None:
     )
     print("Simulated frost notice reaches:")
     for delivery in result:
-        print(f"- {delivery.node_id} (hop {delivery.hops})")
+        print(f"- {delivery.node_id} (tick {delivery.tick}, hop {delivery.hops})")
 
     decision = resolve_proposal(
         "share-aggregate-weather",

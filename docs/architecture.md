@@ -1,24 +1,55 @@
-# Architecture overview
+# Architecture and limits
 
-## What this prototype models
+## What is modeled
 
-The package models a graph whose nodes have coordinates, a finite abstract resource budget, and an opt-in flag. Edges connect pairs of nodes and are usable only when both endpoints remain opted in and within the edge's distance limit. Growth considers nearby opted-in pairs, consumes a configurable amount of resource at each endpoint, and uses an explicit seed to make candidate ordering reproducible.
+The package is an in-memory, undirected graph simulator. Nodes have 2D
+coordinates, explicit opt-in, and a bounded resource value. Links have a
+distance limit, optional consent gate, reliability, signal loss, integer
+latency, and a broken/working state.
 
-Signals propagate breadth-first over active links. Each hop attenuates signal strength; a minimum strength and maximum hop count bound propagation. The simulator is in-memory and performs no network, filesystem, sensor, or actuator I/O.
+Each `advance_tick()` increments the clock, regenerates node resources up to
+their capacity, then attempts to repair broken links in stable endpoint order.
+Repair requires the link's endpoints to remain opted in when consent is
+required, remain within range, and have enough resource. `grow()` uses a
+spatial hash to find nearby opted-in pairs; connecting a pair consumes a
+configured amount of resource at each endpoint. `remove_edge()` deletes a
+link, while `break_edge()` marks it repairable.
 
-## Layers
+Signal routing considers active links. Each link traversal has a seeded
+reliability/drop draw, contributes its latency to arrival time, and applies
+per-tick decay and configured link loss to signal strength. Routing is bounded
+by maximum hops and elapsed ticks. An opted-out node cannot originate or
+receive signals. Seeded randomness and stable iteration make a scenario
+repeatable.
 
-| Layer | Prototype representation | Deliberate limitation |
+The scenario runner advances the configured number of ticks (maintenance and
+growth each tick), then routes the listed signals over the final graph.
+Reports include final connectivity, resource values, repairs, growth events,
+and signal delivery tick/hop/strength values.
+
+## Layers and deliberate limitations
+
+| Layer | Prototype representation | Not modeled |
 | --- | --- | --- |
-| Node | `NetworkNode` identity, position, resource, opt-in | No identity verification, real location, or human consent workflow |
-| Edge | `Edge` distance boundary and consent requirement | No cryptography, transport, availability guarantees, or trust negotiation |
-| Signal | `Signal` with opaque string payload and bounded strength | No encryption, routing protocol, delivery guarantee, or payload validation |
-| Local decision | `resolve_proposal` over an explicit eligible set | Simple voting only; not distributed consensus, Byzantine tolerance, or governance |
+| Node | Identity string, planar coordinates, opt-in, bounded resource | Verified identity, real location, consent workflow, resource physics |
+| Link | Distance, consent gate, reliability, loss, latency, repair state | Cryptography, transport, availability guarantees, interference, congestion |
+| Signal | Opaque string payload, strength, arrival tick, hop count | Protocol framing, encryption, delivery guarantees, concurrent traffic |
+| Local decision | `resolve_proposal` over an explicit eligible set | Distributed consensus, Byzantine tolerance, proposal lifecycle, governance |
+| Interchange | Undirected GraphML and paired node/edge CSV | CRS metadata, directed graphs, topology-specific extensions |
 
-Coordinates and resource values are abstract. The model does not simulate fungal growth, biological sensing, power use, or a physical mesh.
+Coordinates and resource values are abstract. Reliability draws model
+independent delivery/drop outcomes; they are not calibrated from measured
+links. The simulator does not model biology, power, a physical mesh, sensors,
+actuators, real-time scheduling, concurrent signals, or human behavior.
+Simulated opt-in is not a consent mechanism.
 
-## Run and extend
+## Use and extension
 
-Run `PYTHONPATH=src python -m mycelial_network` for a small demo, or `PYTHONPATH=src python examples/civic_sensor_mesh.py` for an illustrative scenario. The package uses only the Python standard library. Add scenarios as data and tests before introducing external integrations.
+Run `PYTHONPATH=src python -m mycelial_network demo` for a built-in scenario or
+`PYTHONPATH=src python examples/civic_sensor_mesh.py` for an API example.
+Scenario and interchange formats are documented in
+[scenario-format.md](scenario-format.md).
 
-Before any real-world integration, define threat boundaries, failure behavior, data retention, authorization, participant exit, and independent safety review. The in-memory opt-in boolean is not a deployment-ready consent mechanism.
+Before any real-world integration, define threat boundaries, failure
+behavior, data retention, authorization, participant exit, and independent
+safety review. This package is not production infrastructure.

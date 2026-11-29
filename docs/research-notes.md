@@ -1,6 +1,10 @@
 # Research notes and evidence ledger
 
-The README's original research summary contains specific performance claims but did not include source citations. Those claims are retained as leads only and are **not independently verified here**. Do not use the reported frequencies, accuracy, retention, cost, or scalability as engineering requirements until the original papers and any follow-up studies have been reviewed.
+This project currently makes no quantitative biological-performance claims.
+The themes below are unverified research leads, not evidence for the
+simulator's behavior and not engineering requirements. Any future claim must
+be tied to a primary source and independently reviewed before it influences
+implementation decisions.
 
 ## Evidence review checklist
 

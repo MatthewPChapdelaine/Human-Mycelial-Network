@@ -9,6 +9,13 @@ from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from typing import Sequence
 
+from .interchange import (
+    InterchangeError,
+    load_edge_list,
+    load_graphml,
+    write_edge_list,
+    write_graphml,
+)
 from .scenario import ScenarioError, demo_scenario, load_scenario, run_scenario
 
 
@@ -39,7 +46,19 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     commands.add_parser("demo", help="run a small built-in demonstration")
-    commands.add_parser("desktop", help="open the graphical desktop application")
+    graphml_parser = commands.add_parser(
+        "graphml-to-edge-list", help="convert GraphML to node and edge CSV files"
+    )
+    graphml_parser.add_argument("graphml", type=Path)
+    graphml_parser.add_argument("nodes_csv", type=Path)
+    graphml_parser.add_argument("edges_csv", type=Path)
+
+    edge_list_parser = commands.add_parser(
+        "edge-list-to-graphml", help="convert node and edge CSV files to GraphML"
+    )
+    edge_list_parser.add_argument("nodes_csv", type=Path)
+    edge_list_parser.add_argument("edges_csv", type=Path)
+    edge_list_parser.add_argument("graphml", type=Path)
     return parser
 
 
@@ -70,13 +89,17 @@ def main(argv: Sequence[str] | None = None) -> int:
             report = run_scenario(demo_scenario())
             print(json.dumps(report, indent=2, sort_keys=True, allow_nan=False))
             return 0
-        if options.command == "desktop":
-            from .desktop import main as desktop_main
-
-            return desktop_main()
+        if options.command == "graphml-to-edge-list":
+            network = load_graphml(options.graphml)
+            write_edge_list(network, options.nodes_csv, options.edges_csv)
+            return 0
+        if options.command == "edge-list-to-graphml":
+            network = load_edge_list(options.nodes_csv, options.edges_csv)
+            write_graphml(network, options.graphml)
+            return 0
         parser.print_help()
         return 0
-    except (OSError, ScenarioError) as error:
+    except (OSError, ScenarioError, InterchangeError) as error:
         print(f"{parser.prog}: error: {error}", file=sys.stderr)
         return 2
 
@@ -85,7 +108,7 @@ def _package_version() -> str:
     try:
         return version("mycelial-network")
     except PackageNotFoundError:
-        return "0.1.0"
+        return "0.2.0"
 
 
 if __name__ == "__main__":

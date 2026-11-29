@@ -8,48 +8,6 @@ permissions:
   contents: read
 
 jobs:
-  desktop-smoke:
-    name: Tk desktop workflow
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install virtual display and Tk
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends python3-tk xvfb xauth
-      - name: Open, run, and save a scenario through the desktop UI
-        env:
-          PYTHONPATH: src
-        run: |
-          xvfb-run -a /usr/bin/python3 - <<'PY'
-          import json
-          import tempfile
-          from pathlib import Path
-          import tkinter as tk
-          from tkinter import filedialog, messagebox, ttk
-
-          from mycelial_network.desktop import DesktopApplication
-
-          root = tk.Tk()
-          app = DesktopApplication(root, tk, ttk, filedialog, messagebox)
-          scenario = Path("examples/scenarios/rural-weather.json").resolve()
-          filedialog.askopenfilename = lambda **kwargs: str(scenario)
-          app.open_scenario()
-          app.validate_selected()
-          app.run_selected()
-          assert app.last_report["network"]["node_count"] == 6
-
-          with tempfile.TemporaryDirectory() as directory:
-              report_path = Path(directory) / "report.json"
-              filedialog.asksaveasfilename = lambda **kwargs: str(report_path)
-              app.save_report()
-              assert json.loads(report_path.read_text())["schema_version"] == 1
-
-          app.run_demo()
-          root.update_idletasks()
-          root.destroy()
-          PY
-
   distro-smoke:
     name: ${{ matrix.distro }} smoke test
     runs-on: ubuntu-latest
